@@ -317,7 +317,15 @@ macro(DeclareTargets chunk_tag name)
 	include(${RULESPATH}/rules.cmake)
 	set_source_files_properties(${MODE_CPPSRC} PROPERTIES COMPILE_FLAGS "${MODE_FLAGS}")
 	add_executable(${PROJECT_NAME}.elf $<TARGET_OBJECTS:baseband_shared> ${MODE_CPPSRC} ${HALSRC} ${PLATFORMSRC})
-	set_target_properties(${PROJECT_NAME}.elf PROPERTIES LINK_DEPENDS ${LDSCRIPT})
+    # Select the script per executable, including the extended DMR Voice image.
+    string(REPLACE ",--script=${LDSCRIPT}" "" CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS}")
+    if(BASEBAND_LINKER_SCRIPT)
+        set(target_linker_script ${BASEBAND_LINKER_SCRIPT})
+    else()
+        set(target_linker_script ${LDSCRIPT})
+    endif()
+    target_link_options(${PROJECT_NAME}.elf PRIVATE "-T${target_linker_script}")
+    set_target_properties(${PROJECT_NAME}.elf PROPERTIES LINK_DEPENDS ${target_linker_script})
 	add_definitions(${DEFS})
 	target_compile_definitions(${PROJECT_NAME}.elf PUBLIC "-DBASEBAND_${name}")
 	include_directories(. ${INCDIR} ${MODE_INCDIR})
@@ -517,83 +525,30 @@ set(MODE_CPPSRC
 )
 DeclareTargets(PATX audio_tx)
 
-### SD over USB
-
-set(MODE_INCDIR
-	${HACKRF_PATH}/firmware
-	${HACKRF_PATH}/firmware/common
-	${HACKRF_PATH}/firmware/libopencm3/include
-	${HACKRF_PATH}/firmware/hackrf_usb
-	sd_over_usb/
-)
 
 
-set(MODE_CPPSRC
-	sd_over_usb/proc_sd_over_usb.cpp
 
-	sd_over_usb/scsi.c
-	sd_over_usb/diskio.c
-	sd_over_usb/sd_over_usb.c
-	sd_over_usb/usb_descriptor.c
-	sd_over_usb/usb_api_transceiver.c
-	sd_over_usb/cpu_clock.c
-	sd_over_usb/pins.c
+###### AFTER THIS LINE ALL LISTED BASEBANDS WILL BE EXTERNAL ON TIER 2, so it'll be external on all tiers
+if(FLASH_TIER GREATER_EQUAL 2)
+	set(add_to_firmware FALSE)
+endif()
 
-	${HACKRF_PATH}/firmware/common/adc.c
-	${HACKRF_PATH}/firmware/common/selftest.c
-	${HACKRF_PATH}/firmware/common/usb.c
-	${HACKRF_PATH}/firmware/common/usb_queue.c
-	${HACKRF_PATH}/firmware/hackrf_usb/usb_device.c
-	${HACKRF_PATH}/firmware/hackrf_usb/usb_endpoint.c
-	${HACKRF_PATH}/firmware/common/usb_request.c
-	${HACKRF_PATH}/firmware/common/usb_standard_request.c
-	${HACKRF_PATH}/firmware/common/platform_detect.c
-	${HACKRF_PATH}/firmware/common/delay.c
-	${HACKRF_PATH}/firmware/common/platform_gpio.c
-	${HACKRF_PATH}/firmware/common/platform_scu.c
-	${HACKRF_PATH}/firmware/common/gpio_lpc.c
-	${HACKRF_PATH}/firmware/common/firmware_info.c
-	${HACKRF_PATH}/firmware/common/si5351c.c
-	${HACKRF_PATH}/firmware/common/i2c_bus.c
-	${HACKRF_PATH}/firmware/common/mixer.c
-	${HACKRF_PATH}/firmware/common/spi_bus.c
-	${HACKRF_PATH}/firmware/common/sgpio.c
-	${HACKRF_PATH}/firmware/common/rf_path.c
-	${HACKRF_PATH}/firmware/common/i2c_lpc.c
-	${HACKRF_PATH}/firmware/common/spi_ssp.c
-	${HACKRF_PATH}/firmware/common/rffc5071_spi.c
-	${HACKRF_PATH}/firmware/common/rffc5071.c
-	${HACKRF_PATH}/firmware/common/gpdma.c
-	${HACKRF_PATH}/firmware/common/clock_gen.c
-	${HACKRF_PATH}/firmware/common/cpld_jtag.c
-	${HACKRF_PATH}/firmware/common/leds.c
-	${HACKRF_PATH}/firmware/common/power.c
-	${HACKRF_PATH}/firmware/common/clock_io.c
-	${HACKRF_PATH}/firmware/common/rom_iap.c
-	${HACKRF_PATH}/firmware/common/w25q80bv.c
-	${HACKRF_PATH}/firmware/common/w25q80bv_target.c
-	
+# DMR Voice uses the extended 88 KiB code / 32 KiB data layout.
+set(BASEBAND_LINKER_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/vocoder/dmr_voice.ld)
+set(MODE_CPPSRC proc_dmr_voice.cpp dmr/receiver.c dmr/allocation.cpp dmr/rx_thread.cpp dmr/voice_output.cpp dmr/call_info.cpp dmr/ambe_fec.c dmr/src/voice.c
+    vocoder/decoder.cpp vocoder/vocoder_rx.S vocoder/vocoder_common.S
+    dmr/src/burst.c dmr/src/data.c dmr/src/embedded.c
+    dmr/src/phy/discriminator.c dmr/src/phy/matched_filter.c
+    dmr/src/phy/rx.c
+    dmr/src/phy/sync.c dmr/src/phy/sync_detector.c)
+set(MODE_FLAGS "-O2 -fstack-usage")
+DeclareTargets(PDVO dmr_voice)
+target_include_directories(baseband_dmr_voice.elf PRIVATE dmr/include dmr/src)
+set(MODE_FLAGS "-O3")
 
-	${HACKRF_PATH}/firmware/libopencm3/lib/cm3/nvic.c
-	${HACKRF_PATH}/firmware/libopencm3/lib/cm3/sync.c
-	${HACKRF_PATH}/firmware/libopencm3/lib/lpc43xx/scu.c
-	${HACKRF_PATH}/firmware/libopencm3/lib/lpc43xx/timer.c
-	${HACKRF_PATH}/firmware/libopencm3/lib/lpc43xx/i2c.c
-)
-DeclareTargets(PUSB sd_over_usb)
+unset(BASEBAND_LINKER_SCRIPT)
 
-
-set(add_to_firmware FALSE)
-#THESE ARE REMOVED FROM THE EXTRA!!!
-
-### WMBUS Rx
-
-set(MODE_CPPSRC
-	proc_wmbus.cpp
-)
-DeclareTargets(PWMB wmbus_rx)
-
-### VDL2 Rx
+### VOR TX
 
 set(MODE_CPPSRC
 	proc_vdl2.cpp
