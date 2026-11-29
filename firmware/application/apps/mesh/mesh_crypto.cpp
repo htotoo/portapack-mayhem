@@ -12,7 +12,7 @@
 #include "mesh_crypto.hpp"
 #include <cstring>
 
-namespace meshtastic {
+namespace meshcomm {
 
 // ---- AES S-Box (forward only, CTR mode only needs encrypt) ---------------
 
@@ -475,4 +475,4 @@ void MeshCrypto::crypt(uint8_t* data, size_t len, uint32_t packet_id, uint32_t f
     }
 }
 
-}  // namespace meshtastic
+}  // namespace meshcomm

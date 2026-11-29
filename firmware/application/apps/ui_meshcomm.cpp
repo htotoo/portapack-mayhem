@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#include "ui_meshtastic.hpp"
+#include "ui_meshcomm.hpp"
 #include "ui_qrcode.hpp"
 #include "debug.hpp"
 #include "ch.h"
@@ -39,7 +39,7 @@ namespace {
 // 4 KB process stack. The buffer is only ever live between building a packet and
 // handing it to queue_tx (which copies it), and the UI runs on one thread, so a single
 // buffer serves them all.
-uint8_t pkt_scratch[meshtastic::PKT_MAX_SIZE];
+uint8_t pkt_scratch[meshcomm::PKT_MAX_SIZE];
 
 // The alert bell as it travels. Clients key on the ASCII character; the phone app
 // writes the emoji beside it so the message reads as something as well as ringing.
@@ -97,7 +97,7 @@ static Color node_palette(uint8_t idx) {
     }
 }
 
-using namespace meshtastic;
+using namespace meshcomm;
 
 // ============================================================================
 // Helpers
@@ -320,18 +320,18 @@ static const char* routing_error_name(uint32_t e) {
 }
 
 // The reason itself, not just whether there was one. 0 is an acknowledgement.
-static uint32_t routing_error(const meshtastic::DecodedData& d) {
+static uint32_t routing_error(const meshcomm::DecodedData& d) {
     size_t i = 0;
     while (i < d.payload_len) {
         uint64_t tag;
-        size_t c = meshtastic::decode_varint(d.payload + i, d.payload_len - i, tag);
+        size_t c = meshcomm::decode_varint(d.payload + i, d.payload_len - i, tag);
         if (!c) break;
         i += c;
         const uint8_t fn = static_cast<uint8_t>(tag >> 3);
         const uint8_t wt = static_cast<uint8_t>(tag & 0x07);
         if (wt != 0) break;
         uint64_t v;
-        c = meshtastic::decode_varint(d.payload + i, d.payload_len - i, v);
+        c = meshcomm::decode_varint(d.payload + i, d.payload_len - i, v);
         if (!c) break;
         i += c;
         if (fn == 3) return static_cast<uint32_t>(v);
@@ -339,18 +339,18 @@ static uint32_t routing_error(const meshtastic::DecodedData& d) {
     return 0;
 }
 
-static bool routing_is_ack(const meshtastic::DecodedData& d) {
+static bool routing_is_ack(const meshcomm::DecodedData& d) {
     size_t i = 0;
     while (i < d.payload_len) {
         uint64_t tag;
-        size_t c = meshtastic::decode_varint(d.payload + i, d.payload_len - i, tag);
+        size_t c = meshcomm::decode_varint(d.payload + i, d.payload_len - i, tag);
         if (!c) break;
         i += c;
         const uint8_t fn = static_cast<uint8_t>(tag >> 3);
         const uint8_t wt = static_cast<uint8_t>(tag & 0x07);
         if (wt == 0) {
             uint64_t v;
-            c = meshtastic::decode_varint(d.payload + i, d.payload_len - i, v);
+            c = meshcomm::decode_varint(d.payload + i, d.payload_len - i, v);
             if (!c) break;
             i += c;
             if (fn == 3) return v == 0;  // error_reason: 0 = ACK
@@ -479,7 +479,7 @@ void utf8_append(std::string& out, uint32_t cp) {
 // The open chat, so a refusal can be explained wherever it happens. A button that
 // silently does nothing is indistinguishable from a broken one - which is exactly how
 // it was reported.
-MeshtasticChatView* g_chat = nullptr;
+MeshCommChatView* g_chat = nullptr;
 
 // A block the size of the map view, taken while the memory is still whole and held
 // until the map wants it. Three kilobytes of settings pages opened and closed leave
@@ -515,7 +515,7 @@ static void map_reserve_restore() {
     if (!g_map_reserve) g_map_reserve = chHeapAlloc(0x0, sizeof(GeoMapView));
 }
 
-static bool map_would_fit(MeshtasticChatView* say_here) {
+static bool map_would_fit(MeshCommChatView* say_here) {
     if (!say_here) say_here = g_chat;
     if (g_map_reserve) {
         map_reserve_take();
@@ -1655,10 +1655,10 @@ bool MeshConsole::on_encoder(const EncoderEvent delta) {
 }
 
 // ============================================================================
-// MeshtasticLogger
+// MeshCommLogger
 // ============================================================================
 
-void MeshtasticLogger::log_packet(const PacketHeader& header, int8_t rssi, int16_t snr_tenths, uint8_t length, uint8_t colour) {
+void MeshCommLogger::log_packet(const PacketHeader& header, int8_t rssi, int16_t snr_tenths, uint8_t length, uint8_t colour) {
     // The header, not the whole packet: a MeshPacket is 275 bytes of payload buffer and
     // the receive handler has the M0's 4 KB process stack to live on. The header has
     // everything this row needs anyway.
@@ -1697,10 +1697,10 @@ void MeshtasticLogger::log_packet(const PacketHeader& header, int8_t rssi, int16
 }
 
 // ============================================================================
-// MeshtasticChatView
+// MeshCommChatView
 // ============================================================================
 
-MeshtasticChatView::MeshtasticChatView(NavigationView& nav,
+MeshCommChatView::MeshCommChatView(NavigationView& nav,
                                        MeshRouter& router,
                                        NodeDB& node_db,
                                        Rect parent_rect)
@@ -1826,18 +1826,18 @@ MeshtasticChatView::MeshtasticChatView(NavigationView& nav,
     };
 }
 
-void MeshtasticChatView::focus() {
+void MeshCommChatView::focus() {
     button_send_.focus();
 }
 
-bool MeshtasticChatView::on_touch(const TouchEvent event) {
+bool MeshCommChatView::on_touch(const TouchEvent event) {
     if (event.type != TouchEvent::Type::End) return false;
     const auto r = screen_rect();
     const Coord y = event.point.y();
     if (y < r.top() + CON_Y || y >= r.top() + CON_Y + CON_H) return false;
     const size_t idx = console_.message_at(y);  // message_at subtracts its own top
     if (idx >= messages_.size()) return false;
-    nav_.push<MeshtasticMessageView>(
+    nav_.push<MeshCommMessageView>(
         messages_[idx],
         [this](std::string text, uint32_t dest) {
             set_dest(dest);
@@ -1874,7 +1874,7 @@ bool MeshtasticChatView::on_touch(const TouchEvent event) {
     return true;
 }
 
-void MeshtasticChatView::set_filter(uint8_t mode) {
+void MeshCommChatView::set_filter(uint8_t mode) {
     // The caption and the filter are set together, always. They used to part company at
     // startup: the filter follows the "Status lines" setting, the caption was whatever
     // the button was built with, so with status lines off the button read "All" while
@@ -1896,7 +1896,7 @@ void MeshConsole::set_max_lines(size_t n) {
     set_dirty();
 }
 
-void MeshtasticChatView::set_display(const ChatDisplay& d) {
+void MeshCommChatView::set_display(const ChatDisplay& d) {
     const bool want_glyphs = d.glyph_font && !display_.glyph_font;
     display_ = d;
     // Turning the table on takes effect at once. It used to wait for the next launch,
@@ -1912,12 +1912,12 @@ void MeshtasticChatView::set_display(const ChatDisplay& d) {
     set_filter(d.show_tech ? 0 : 1);
 }
 
-std::string MeshtasticChatView::stamp() const {
+std::string MeshCommChatView::stamp() const {
     if (display_.time_mode == 0) return {};
     return "[" + to_string_datetime(rtc_time::now(), display_.time_mode == 2 ? HMS : HM) + "] ";
 }
 
-std::string MeshtasticChatView::stamp_after() const {
+std::string MeshCommChatView::stamp_after() const {
     // Our own messages are set against the right edge, so their time reads better
     // after the text than in front of it - the words start where the eye already is,
     // and the times still line up down the right-hand side.
@@ -1925,7 +1925,7 @@ std::string MeshtasticChatView::stamp_after() const {
     return " [" + to_string_datetime(rtc_time::now(), display_.time_mode == 2 ? HMS : HM) + "]";
 }
 
-std::string MeshtasticChatView::peer_label(const meshtastic::NodeEntry* e,
+std::string MeshCommChatView::peer_label(const meshcomm::NodeEntry* e,
                                            uint32_t id) const {
     if (display_.name_mode == 3) return {};  // the colour square identifies it
     if (display_.name_mode == 2 || !e) return to_string_hex(id, 8);
@@ -1934,7 +1934,7 @@ std::string MeshtasticChatView::peer_label(const meshtastic::NodeEntry* e,
     return e->long_name[0] ? std::string(e->long_name) : to_string_hex(id, 8);
 }
 
-std::u16string MeshtasticChatView::conversation_path(uint32_t peer, uint8_t channel) {
+std::u16string MeshCommChatView::conversation_path(uint32_t peer, uint8_t channel) {
     // /LOGS/mesh_c<N>.txt for a channel, /LOGS/mesh_d<nodeid>.txt for a private thread.
     // Flat names in an existing directory: creating one costs code we do not have the
     // flash for, and the card always has /LOGS.
@@ -1951,7 +1951,7 @@ std::u16string MeshtasticChatView::conversation_path(uint32_t peer, uint8_t chan
     return p;
 }
 
-uint32_t MeshtasticChatView::save_line_to(const std::u16string& path,
+uint32_t MeshCommChatView::save_line_to(const std::u16string& path,
                                           const std::string& line,
                                           uint8_t marker) {
     if (!display_.save_count) return 0;
@@ -1972,11 +1972,11 @@ uint32_t MeshtasticChatView::save_line_to(const std::u16string& path,
     return marker_at;  // so a delivery result can be written back over it later
 }
 
-uint32_t MeshtasticChatView::save_line(const std::string& line, uint8_t marker) {
+uint32_t MeshCommChatView::save_line(const std::string& line, uint8_t marker) {
     return save_line_to(history_path(), line, marker);
 }
 
-void MeshtasticChatView::patch_saved_marker(const ChatMessage& m, uint8_t marker) {
+void MeshCommChatView::patch_saved_marker(const ChatMessage& m, uint8_t marker) {
     // One byte, in place: the history should show what became of a message, not the
     // "sending" state it had when the line was written.
     //
@@ -2004,7 +2004,7 @@ void MeshtasticChatView::patch_saved_marker(const ChatMessage& m, uint8_t marker
     f->write(&b, 1);
 }
 
-void MeshtasticChatView::clear_all_history() {
+void MeshCommChatView::clear_all_history() {
     // Every path this app can write: one file per channel, one per direct-message peer.
     // No directory scan needed - and none available on a card that may hold thousands
     // of unrelated files.
@@ -2023,26 +2023,26 @@ void MeshtasticChatView::clear_all_history() {
     set_dirty();
 }
 
-void MeshtasticChatView::switch_conversation() {
+void MeshCommChatView::switch_conversation() {
     console_.clear(true);
     load_history();
     set_dirty();
 }
 
-void MeshtasticChatView::set_channel_index(uint8_t idx) {
+void MeshCommChatView::set_channel_index(uint8_t idx) {
     if (channel_idx_ == idx) return;
     channel_idx_ = idx;
     if (dest_id_ == BROADCAST_ADDR) switch_conversation();
 }
 
-void MeshtasticChatView::report_gain() {
+void MeshCommChatView::report_gain() {
     if (loading_gain_ || !on_gain_) return;  // restoring, not changing
     on_gain_(static_cast<uint8_t>(field_lna_.value()),
              static_cast<uint8_t>(field_vga_.value()),
              static_cast<uint8_t>(field_amp_.value()));
 }
 
-void MeshtasticChatView::set_gains(uint8_t lna, uint8_t vga, uint8_t amp) {
+void MeshCommChatView::set_gains(uint8_t lna, uint8_t vga, uint8_t amp) {
     loading_gain_ = true;
     receiver_model.set_lna(lna);
     receiver_model.set_vga(vga);
@@ -2053,7 +2053,7 @@ void MeshtasticChatView::set_gains(uint8_t lna, uint8_t vga, uint8_t amp) {
     loading_gain_ = false;
 }
 
-void MeshtasticChatView::update_padlock() {
+void MeshCommChatView::update_padlock() {
     const NodeEntry* e = (dest_id_ != BROADCAST_ADDR) ? node_db_.find(dest_id_) : nullptr;
     const bool locked = e ? e->has_pubkey : channel_private_;
     if (active_encrypted_ == locked) return;
@@ -2080,7 +2080,7 @@ char hist_buf[HIST_TAIL];
 // after a chat switch and simply vanished while the send was still going. The offset is
 // the one thing both sides know: save_line_to returns it, and it can be recomputed while
 // reading the file back.
-uint32_t MeshtasticChatView::tag_at_offset(uint32_t off) const {
+uint32_t MeshCommChatView::tag_at_offset(uint32_t off) const {
     if (!off) return 0;
     for (const auto& m : messages_) {
         if (!m.outgoing || m.status != 1 || !m.packet_id) continue;
@@ -2104,7 +2104,7 @@ uint32_t MeshtasticChatView::tag_at_offset(uint32_t off) const {
 // The table is allocated only when a file is there and only as large as it claims,
 // through chHeapAlloc rather than new: core memory is scarce here, and an optional
 // extra has no business panicking the firmware because it could not have its 4 kB.
-MeshtasticChatView::~MeshtasticChatView() {
+MeshCommChatView::~MeshCommChatView() {
     if (g_chat == this) g_chat = nullptr;
     console_.set_ext_font(nullptr, nullptr, 0);
     if (g_big.data) {
@@ -2173,7 +2173,7 @@ static bool load_one_table(const char16_t* path, uint8_t want_w, uint8_t want_h,
     return true;
 }
 
-void MeshtasticChatView::load_ext_font() {
+void MeshCommChatView::load_ext_font() {
     if (!display_.glyph_font) return;  // off unless the reader asked for it
     // Both faces, independently: mesh_font.fnt letters the standard 8x16 one and the
     // keyboard, mesh_font5.fnt the compact 5x8 chat. Either may be missing.
@@ -2189,7 +2189,7 @@ void MeshtasticChatView::load_ext_font() {
     (void)big;
 }
 
-void MeshtasticChatView::load_history() {
+void MeshCommChatView::load_history() {
     if (!display_.save_count) return;
     auto f = std::make_unique<File>();
     const std::u16string path = history_path();
@@ -2311,7 +2311,7 @@ void MeshtasticChatView::load_history() {
     }
 }
 
-void MeshtasticChatView::apply_dest_label() {
+void MeshCommChatView::apply_dest_label() {
     if (dest_id_ == BROADCAST_ADDR) {
         button_dest_.set_text(">All");
         return;
@@ -2326,7 +2326,7 @@ void MeshtasticChatView::apply_dest_label() {
     button_dest_.set_text(">" + lock + tag);
 }
 
-void MeshtasticChatView::set_dest(uint32_t node_id, bool open_thread) {
+void MeshCommChatView::set_dest(uint32_t node_id, bool open_thread) {
     const bool changed = (dest_id_ != node_id);
     dest_id_ = node_id;
     if (dest_id_ == BROADCAST_ADDR) {
@@ -2350,7 +2350,7 @@ void MeshtasticChatView::set_dest(uint32_t node_id, bool open_thread) {
     if (changed) switch_conversation();
 }
 
-void MeshtasticChatView::paint(Painter& painter) {
+void MeshCommChatView::paint(Painter& painter) {
     const auto r = screen_rect();
     painter.fill_rectangle({r.left(), r.top(), screen_width, STATUS_H},
                            Theme::getInstance()->bg_darkest->background);
@@ -2411,7 +2411,7 @@ bool RadioModeText::on_key(const KeyEvent key) {
     return false;
 }
 
-void MeshtasticChatView::init_radio_mode_switch() {
+void MeshCommChatView::init_radio_mode_switch() {
     // Focusable, so the D-pad can reach it. It was touch-only, which on a device with
     // a perfectly good navigation cross is half a control.
     text_pkt_.set_focusable(true);
@@ -2425,13 +2425,13 @@ void MeshtasticChatView::init_radio_mode_switch() {
     };
 }
 
-void MeshtasticChatView::set_radio_mode(uint8_t m) {
+void MeshCommChatView::set_radio_mode(uint8_t m) {
     radio_mode_ = (m > 2) ? 0 : m;
     apply_radio_mode();
     if (on_radio_mode_) on_radio_mode_(radio_mode_);
 }
 
-void MeshtasticChatView::apply_radio_mode() {
+void MeshCommChatView::apply_radio_mode() {
     // Square brackets say which way the radio is held; they are part of the string, so
     // nothing repaints over them. The inverted block used to mean "locked" and now
     // means "focused" - one appearance for one idea, rather than two ideas sharing it.
@@ -2448,7 +2448,7 @@ void MeshtasticChatView::apply_radio_mode() {
     }
 }
 
-void MeshtasticChatView::set_pkt_indicator(bool tx) {
+void MeshCommChatView::set_pkt_indicator(bool tx) {
     if (radio_mode_) return;  // a locked direction stays as it is drawn
     // Only touch the Text widget - a view-level set_dirty() here repaints the
     // Console child too, and Console::paint() re-writes its last line
@@ -2457,7 +2457,7 @@ void MeshtasticChatView::set_pkt_indicator(bool tx) {
     text_pkt_.set(tx ? " TX " : " RX ");
 }
 
-void MeshtasticChatView::on_packet(const MeshPacket& pkt) {
+void MeshCommChatView::on_packet(const MeshPacket& pkt) {
     const std::string from_hex = to_string_hex(pkt.header.from, 8);
     const NodeEntry* ne = node_db_.find(pkt.header.from);
     const std::string from_name = (ne && ne->long_name[0])
@@ -2592,7 +2592,7 @@ void MeshtasticChatView::on_packet(const MeshPacket& pkt) {
     set_pkt_indicator(false);
 }
 
-void MeshtasticChatView::on_ack(uint32_t request_id, bool is_ack) {
+void MeshCommChatView::on_ack(uint32_t request_id, bool is_ack) {
     for (auto& m : messages_) {
         if (m.outgoing && m.status == 1 && m.packet_id == request_id) {
             m.status = is_ack ? 2 : 3;  // delivered (green) / failed (red)
@@ -2608,7 +2608,7 @@ void MeshtasticChatView::on_ack(uint32_t request_id, bool is_ack) {
 // answer, and the message may well have arrived - it did, the day this was written,
 // while the dot went red anyway. Timing broadcasts out to red was ruled out once
 // before, for reading as "TX is broken"; the retry path had quietly brought it back.
-void MeshtasticChatView::on_retries_done(uint32_t request_id) {
+void MeshCommChatView::on_retries_done(uint32_t request_id) {
     for (auto& m : messages_) {
         if (m.outgoing && m.status == 1 && m.packet_id == request_id) {
             // A direct message nobody answered has failed; a broadcast has only gone
@@ -2621,7 +2621,7 @@ void MeshtasticChatView::on_retries_done(uint32_t request_id) {
     }
 }
 
-void MeshtasticChatView::tick(uint32_t now_ticks) {
+void MeshCommChatView::tick(uint32_t now_ticks) {
     now_ticks_ = now_ticks;
     for (auto& m : messages_) {
         // Only a direct (unicast) message times out to red - a broadcast has no
@@ -2644,10 +2644,10 @@ void MeshtasticChatView::tick(uint32_t now_ticks) {
 }
 
 // ============================================================================
-// MeshtasticNodeDetailView
+// MeshCommNodeDetailView
 // ============================================================================
 
-MeshtasticNodeDetailView::MeshtasticNodeDetailView(NavigationView& nav,
+MeshCommNodeDetailView::MeshCommNodeDetailView(NavigationView& nav,
                                                    NodeDB& node_db,
                                                    uint32_t node_id,
                                                    std::function<void(uint32_t)> on_message,
@@ -2713,16 +2713,16 @@ MeshtasticNodeDetailView::MeshtasticNodeDetailView(NavigationView& nav,
     };
 }
 
-void MeshtasticNodeDetailView::focus() {
+void MeshCommNodeDetailView::focus() {
     opt_page_.focus();
 }
 
-void MeshtasticNodeDetailView::show_qr() {
+void MeshCommNodeDetailView::show_qr() {
     const NodeEntry* e = node_db_.find(node_id_);
     if (!e) return;
     // The standard contact URL: a phone that scans it gets the node and its public
     // key in one go, which is what enables an encrypted direct message to it.
-    qr_url_ = meshtastic::contact_share_url(e->node_id, e->long_name, e->short_name,
+    qr_url_ = meshcomm::contact_share_url(e->node_id, e->long_name, e->short_name,
                                             e->public_key, e->has_pubkey);
     std::string l1 = e->long_name[0] ? std::string(e->long_name)
                                      : "!" + to_string_hex(node_id_, 8);
@@ -2735,10 +2735,10 @@ void MeshtasticNodeDetailView::show_qr() {
         if (!l2.empty()) l2 += "  ";
         l2 += e->has_pubkey ? "[key]" : "[no key]";
     }
-    nav_.push<MeshtasticQRView>(qr_url_, l1, l2);
+    nav_.push<MeshCommQRView>(qr_url_, l1, l2);
 }
 
-void MeshtasticNodeDetailView::show_on_map() {
+void MeshCommNodeDetailView::show_on_map() {
     const NodeEntry* e = node_db_.find(node_id_);
     if (!e || !e->has_position) return;
     if (e->position.latitude == 0.0 && e->position.longitude == 0.0) return;
@@ -2790,7 +2790,7 @@ static const char* page_title(uint8_t page) {
     }
 }
 
-void MeshtasticNodeDetailView::paint(Painter& painter) {
+void MeshCommNodeDetailView::paint(Painter& painter) {
     const NodeEntry* e = node_db_.find(node_id_);
     const auto& fg = *Theme::getInstance()->fg_light;
     const auto& dim = *Theme::getInstance()->fg_dark;
@@ -2883,7 +2883,7 @@ void MeshtasticNodeDetailView::paint(Painter& painter) {
             row("Heard", age_short(e->last_seen_uptime) + ", first " +
                              age_short(e->first_seen_uptime));
             if (e->has_pubkey) {
-                const std::string b64 = meshtastic::base64_encode(e->public_key, 32);
+                const std::string b64 = meshcomm::base64_encode(e->public_key, 32);
                 row("Key", b64.substr(0, 19));
                 row("", b64.substr(19, 19));
             } else {
@@ -3064,7 +3064,7 @@ void MeshtasticNodeDetailView::paint(Painter& painter) {
     if (y == y_first) row(page_title(page_), "not reported");
 }
 
-MeshtasticMessageView::MeshtasticMessageView(NavigationView& nav, const ChatMessage& msg, std::function<void(std::string, uint32_t)> on_resend)
+MeshCommMessageView::MeshCommMessageView(NavigationView& nav, const ChatMessage& msg, std::function<void(std::string, uint32_t)> on_resend)
     : nav_(nav), msg_(msg), on_resend_(std::move(on_resend)) {
     add_children({&button_resend_});
     // Ours can go out again as it is; a peer's message turns the button into a reply,
@@ -3081,11 +3081,11 @@ MeshtasticMessageView::MeshtasticMessageView(NavigationView& nav, const ChatMess
     };
 }
 
-void MeshtasticMessageView::focus() {
+void MeshCommMessageView::focus() {
     button_resend_.focus();
 }
 
-void MeshtasticMessageView::paint(Painter& painter) {
+void MeshCommMessageView::paint(Painter& painter) {
     const auto& fg = *Theme::getInstance()->fg_light;
     const auto& dim = *Theme::getInstance()->fg_dark;
     const auto r = screen_rect();
@@ -3103,7 +3103,7 @@ void MeshtasticMessageView::paint(Painter& painter) {
 
     row("From", msg_.outgoing ? std::string("me") : msg_.from_name);
     if (!msg_.outgoing) row("Node", "!" + to_string_hex(msg_.from_id, 8));
-    row("To", msg_.to_id == meshtastic::BROADCAST_ADDR
+    row("To", msg_.to_id == meshcomm::BROADCAST_ADDR
                   ? std::string("everyone")
                   : "!" + to_string_hex(msg_.to_id, 8));
     row("Time", msg_.timestamp);
@@ -3125,7 +3125,7 @@ void MeshtasticMessageView::paint(Painter& painter) {
         painter.draw_string({x0, y}, fg, t.substr(i, 30));
 }
 
-MeshtasticNodesConfigView::MeshtasticNodesConfigView(NavigationView& nav,
+MeshCommNodesConfigView::MeshCommNodesConfigView(NavigationView& nav,
                                                      uint32_t& offline_after_s,
                                                      uint32_t& forget_after_min)
     : nav_(nav), offline_after_s_(offline_after_s), forget_after_min_(forget_after_min) {
@@ -3136,15 +3136,15 @@ MeshtasticNodesConfigView::MeshtasticNodesConfigView(NavigationView& nav,
     field_forget_.on_change = [this](int32_t v) { forget_after_min_ = static_cast<uint32_t>(v); };
 }
 
-void MeshtasticNodesConfigView::focus() {
+void MeshCommNodesConfigView::focus() {
     field_off_.focus();
 }
 
 // ============================================================================
-// MeshtasticNodesView
+// MeshCommNodesView
 // ============================================================================
 
-MeshtasticNodesView::MeshtasticNodesView(NavigationView& nav,
+MeshCommNodesView::MeshCommNodesView(NavigationView& nav,
                                          NodeDB& node_db,
                                          Rect parent_rect)
     : View(parent_rect), nav_(nav), node_db_(node_db) {
@@ -3161,11 +3161,11 @@ MeshtasticNodesView::MeshtasticNodesView(NavigationView& nav,
     button_sort_.on_select = [this](Button&) { cycle_sort(); };
     update_sort_caption();
     button_setup_.on_select = [this](Button&) {
-        nav_.push<MeshtasticNodesConfigView>(offline_after_s_, forget_after_min_);
+        nav_.push<MeshCommNodesConfigView>(offline_after_s_, forget_after_min_);
     };
 }
 
-size_t MeshtasticNodesView::online_count() const {
+size_t MeshCommNodesView::online_count() const {
     size_t n = 0;
     const uint32_t limit = offline_after_s_ * 60;  // ~60 Hz ticks
     for (size_t i = 0; i < node_db_.count(); i++) {
@@ -3177,7 +3177,7 @@ size_t MeshtasticNodesView::online_count() const {
     return n;
 }
 
-void MeshtasticNodesView::rebuild_order() {
+void MeshCommNodesView::rebuild_order() {
     order_.clear();
     const uint32_t forget_ticks = forget_after_min_ * 3600u;  // ~60 Hz ticks per second
     for (size_t i = 0; i < node_db_.count() && i < 255; i++) {
@@ -3221,13 +3221,13 @@ void MeshtasticNodesView::rebuild_order() {
     }
 }
 
-void MeshtasticNodesView::update_sort_caption() {
+void MeshCommNodesView::update_sort_caption() {
     static const char* const names[4] = {"ID", "Name", "Sig", "Age"};
     button_sort_.set_text(std::string(names[static_cast<uint8_t>(sort_) & 3u]) +
                           (sort_desc_ ? " v" : " ^"));
 }
 
-void MeshtasticNodesView::toggle_sort(Sort key) {
+void MeshCommNodesView::toggle_sort(Sort key) {
     if (sort_ == key) {
         sort_desc_ = !sort_desc_;  // same column again -> flip the direction
     } else {
@@ -3242,7 +3242,7 @@ void MeshtasticNodesView::toggle_sort(Sort key) {
 // One button has to reach all eight states, so it walks them in order: the column
 // descending, then ascending, then on to the next column. Tapping a header title still
 // jumps straight to that column for anyone who found that first.
-void MeshtasticNodesView::cycle_sort() {
+void MeshCommNodesView::cycle_sort() {
     if (sort_desc_) {
         sort_desc_ = false;
     } else {
@@ -3254,11 +3254,11 @@ void MeshtasticNodesView::cycle_sort() {
     set_dirty();
 }
 
-void MeshtasticNodesView::focus() {
+void MeshCommNodesView::focus() {
     Widget::focus();
 }
 
-void MeshtasticNodesView::move_selection(int delta) {
+void MeshCommNodesView::move_selection(int delta) {
     const size_t total = order_.size();
     if (total == 0) return;
     int sel = static_cast<int>(selected_) + delta;
@@ -3274,16 +3274,16 @@ void MeshtasticNodesView::move_selection(int delta) {
     set_dirty();
 }
 
-void MeshtasticNodesView::open_selected() {
+void MeshCommNodesView::open_selected() {
     if (selected_ >= order_.size()) return;
     const NodeEntry* e = node_db_.at(order_[selected_]);
     if (!e || !e->active) return;
-    auto* v = nav_.push<MeshtasticNodeDetailView>(node_db_, e->node_id, on_message_,
+    auto* v = nav_.push<MeshCommNodeDetailView>(node_db_, e->node_id, on_message_,
                                                   now_ticks_, on_stats_);
     v->set_on_exchange(on_exchange_);
 }
 
-bool MeshtasticNodesView::on_encoder(const EncoderEvent delta) {
+bool MeshCommNodesView::on_encoder(const EncoderEvent delta) {
     if (delta == 0) return true;
     if (delta > 0 && selected_ + 1 >= order_.size()) return false;  // out to the buttons
     // At the top of the list, scrolling further up releases focus so the tab bar
@@ -3294,7 +3294,7 @@ bool MeshtasticNodesView::on_encoder(const EncoderEvent delta) {
     return true;
 }
 
-bool MeshtasticNodesView::on_key(const KeyEvent key) {
+bool MeshCommNodesView::on_key(const KeyEvent key) {
     // The D-pad crosses the list in one press instead of walking it a row at a time -
     // the same as the chat, and for the same reason: getting from the tabs to the
     // buttons underneath should not mean pressing Down once per node. Scrolling is the
@@ -3306,7 +3306,7 @@ bool MeshtasticNodesView::on_key(const KeyEvent key) {
     return false;
 }
 
-bool MeshtasticNodesView::on_touch(const TouchEvent event) {
+bool MeshCommNodesView::on_touch(const TouchEvent event) {
     if (event.type != TouchEvent::Type::End) return true;  // swallow press/move
     const auto r = screen_rect();
     const int rel = event.point.y() - r.top();
@@ -3335,7 +3335,7 @@ bool MeshtasticNodesView::on_touch(const TouchEvent event) {
     return true;
 }
 
-void MeshtasticNodesView::paint(Painter& painter) {
+void MeshCommNodesView::paint(Painter& painter) {
     const auto& bg = Theme::getInstance()->bg_darkest->background;
     const auto& hdr = *Theme::getInstance()->fg_light;
     const auto r = screen_rect();
@@ -3404,11 +3404,11 @@ void MeshtasticNodesView::paint(Painter& painter) {
     // themselves why a neighbour keeps vanishing.
     painter.draw_string({x0, y0 + FOOT_Y}, hdr,
                         "Nodes:" + to_string_dec_uint(static_cast<uint32_t>(order_.size())) +
-                            "/" + to_string_dec_uint(static_cast<uint32_t>(meshtastic::MAX_NODES)) +
+                            "/" + to_string_dec_uint(static_cast<uint32_t>(meshcomm::MAX_NODES)) +
                             "  Online:" + to_string_dec_uint(static_cast<uint32_t>(online_count())));
 }
 
-void MeshtasticNodesView::refresh() {
+void MeshCommNodesView::refresh() {
     // Throttle RX-driven repaints (~4/s) so a burst of packets doesn't stutter
     // encoder scrolling; the selection move repaints immediately on its own.
     if (now_ticks_ - last_refresh_tick_ < 15) return;
@@ -3417,10 +3417,10 @@ void MeshtasticNodesView::refresh() {
 }
 
 // ============================================================================
-// MeshtasticMapView
+// MeshCommMapView
 // ============================================================================
 
-MeshtasticMapView::MeshtasticMapView(NavigationView& nav,
+MeshCommMapView::MeshCommMapView(NavigationView& nav,
                                      NodeDB& node_db,
                                      Rect parent_rect)
     : View(parent_rect), nav_(nav), node_db_(node_db) {
@@ -3495,11 +3495,11 @@ MeshtasticMapView::MeshtasticMapView(NavigationView& nav,
     };
 }
 
-void MeshtasticMapView::focus() {
+void MeshCommMapView::focus() {
     button_open_map_.focus();
 }
 
-void MeshtasticMapView::paint(Painter& painter) {
+void MeshCommMapView::paint(Painter& painter) {
     {  // Wipe the entire sub-view first: the tabs share one area, and painting only
         // the text rows left the previous tab's widgets showing through around and
         // behind the button row.
@@ -3620,7 +3620,7 @@ void MeshtasticMapView::paint(Painter& painter) {
     }
 }
 
-void MeshtasticMapView::update_position(float lat, float lon, float alt, uint8_t sats) {
+void MeshCommMapView::update_position(float lat, float lon, float alt, uint8_t sats) {
     lat_ = lat;
     lon_ = lon;
     alt_ = alt;
@@ -3630,7 +3630,7 @@ void MeshtasticMapView::update_position(float lat, float lon, float alt, uint8_t
     set_dirty();
 }
 
-void MeshtasticMapView::set_fixed_position(float lat, float lon, int32_t alt_m, uint8_t sats) {
+void MeshCommMapView::set_fixed_position(float lat, float lon, int32_t alt_m, uint8_t sats) {
     // The altitude and satellite count entered by hand belong on screen too - showing a
     // flat zero for a position the user configured looked like a broken reading.
     lat_ = lat;
@@ -3642,13 +3642,13 @@ void MeshtasticMapView::set_fixed_position(float lat, float lon, int32_t alt_m, 
     set_dirty();
 }
 
-void MeshtasticMapView::refresh_nodes() {
+void MeshCommMapView::refresh_nodes() {
     set_dirty();
 }
 
 // Encoder turns reach here by bubbling up from whichever button holds the focus, so the
 // list scrolls without taking the D-pad away from the buttons.
-bool MeshtasticMapView::on_encoder(const EncoderEvent delta) {
+bool MeshCommMapView::on_encoder(const EncoderEvent delta) {
     if (delta == 0) return false;
     size_t with_pos = 0;
     const size_t total = node_db_.count();
@@ -3667,7 +3667,7 @@ bool MeshtasticMapView::on_encoder(const EncoderEvent delta) {
     return true;
 }
 
-void MeshtasticMapView::set_battery(uint8_t pct, float volts, bool charging) {
+void MeshCommMapView::set_battery(uint8_t pct, float volts, bool charging) {
     batt_pct_ = pct;
     batt_charging_ = charging;
     const int v100 = static_cast<int>(volts * 100.0f + 0.5f);
@@ -3683,7 +3683,7 @@ void MeshtasticMapView::set_battery(uint8_t pct, float volts, bool charging) {
     text_batt_.set(s);
 }
 
-void MeshtasticMapView::set_utilisation(float ch_util, float air_util) {
+void MeshCommMapView::set_utilisation(float ch_util, float air_util) {
     auto pct = [](float v) {
         const int p10 = static_cast<int>(v * 10.0f + 0.5f);
         return to_string_dec_int(p10 / 10) + "." + to_string_dec_uint(p10 % 10) + "%";
@@ -3698,7 +3698,7 @@ void MeshtasticMapView::set_utilisation(float ch_util, float air_util) {
 // the way a person reads them. It only changes once a minute, and repainting an
 // identical row is what the eye reads as flicker, so an unchanged line is skipped
 // like the two above it.
-void MeshtasticMapView::set_uptime(uint32_t seconds) {
+void MeshCommMapView::set_uptime(uint32_t seconds) {
     const uint32_t d = seconds / 86400, h = (seconds / 3600) % 24, m = (seconds / 60) % 60;
     std::string s = "Up: ";
     if (d) s += to_string_dec_uint(d) + "d ";
@@ -3988,10 +3988,10 @@ MeshTelemetryTimingPageView::MeshTelemetryTimingPageView(NavigationView& nav,
 }
 
 // ============================================================================
-// MeshtasticChannelsView
+// MeshCommChannelsView
 // ============================================================================
 
-MeshtasticChannelsView::MeshtasticChannelsView(NavigationView& nav, uint8_t preset_idx, uint8_t region_idx, uint8_t freq_slot, uint8_t cr, std::string* names, std::string* keys, bool* enabled, uint8_t* active, std::string* primary_name, NodeDB& node_db, uint32_t open_dm, std::function<void()> on_change, std::function<void(uint32_t)> on_dm, std::function<std::string()> make_key)
+MeshCommChannelsView::MeshCommChannelsView(NavigationView& nav, uint8_t preset_idx, uint8_t region_idx, uint8_t freq_slot, uint8_t cr, std::string* names, std::string* keys, bool* enabled, uint8_t* active, std::string* primary_name, NodeDB& node_db, uint32_t open_dm, std::function<void()> on_change, std::function<void(uint32_t)> on_dm, std::function<std::string()> make_key)
     : nav_(nav), preset_idx_(preset_idx), region_idx_(region_idx), freq_slot_(freq_slot), cr_(cr), names_(names), keys_(keys), enabled_(enabled), active_(active), primary_name_(primary_name), node_db_(node_db), open_dm_(open_dm), on_change_(std::move(on_change)), on_dm_(std::move(on_dm)), make_key_(std::move(make_key)) {
     // The list itself takes focus: the encoder / D-pad move the selection, Select
     // acts on the row. No child widgets, so nothing competes for focus.
@@ -4006,11 +4006,11 @@ MeshtasticChannelsView::MeshtasticChannelsView(NavigationView& nav, uint8_t pres
     button_qr_.on_select = [this](Button&) { show_qr(); };
 }
 
-void MeshtasticChannelsView::focus() {
+void MeshCommChannelsView::focus() {
     Widget::focus();
 }
 
-size_t MeshtasticChannelsView::dm_count() const {
+size_t MeshCommChannelsView::dm_count() const {
     size_t n = 0;
     for (size_t i = 0; i < node_db_.count(); i++) {
         const NodeEntry* e = node_db_.at(i);
@@ -4019,7 +4019,7 @@ size_t MeshtasticChannelsView::dm_count() const {
     return n;
 }
 
-uint32_t MeshtasticChannelsView::dm_at(size_t n) const {
+uint32_t MeshCommChannelsView::dm_at(size_t n) const {
     size_t seen = 0;
     for (size_t i = 0; i < node_db_.count(); i++) {
         const NodeEntry* e = node_db_.at(i);
@@ -4029,7 +4029,7 @@ uint32_t MeshtasticChannelsView::dm_at(size_t n) const {
     return 0;
 }
 
-size_t MeshtasticChannelsView::row_of_open() const {
+size_t MeshCommChannelsView::row_of_open() const {
     const size_t total = row_count();
     for (size_t r = 0; r < total; r++) {
         const Row info = row_at(r);
@@ -4044,7 +4044,7 @@ size_t MeshtasticChannelsView::row_of_open() const {
     return 0;
 }
 
-MeshtasticChannelsView::Row MeshtasticChannelsView::row_at(size_t row) const {
+MeshCommChannelsView::Row MeshCommChannelsView::row_at(size_t row) const {
     Row out;
     if (row == 0) {
         out.kind = Row::Primary;
@@ -4081,7 +4081,7 @@ MeshtasticChannelsView::Row MeshtasticChannelsView::row_at(size_t row) const {
     return out;
 }
 
-void MeshtasticChannelsView::paint(Painter& painter) {
+void MeshCommChannelsView::paint(Painter& painter) {
     const auto& bg = Theme::getInstance()->bg_darkest->background;
     const auto& fg = *Theme::getInstance()->fg_light;
     const auto r = screen_rect();
@@ -4135,7 +4135,7 @@ void MeshtasticChannelsView::paint(Painter& painter) {
     painter.draw_string({x0 + 4, hy}, fg, "Tap: name / key / switch");
 }
 
-void MeshtasticChannelsView::move_selection(int delta) {
+void MeshCommChannelsView::move_selection(int delta) {
     const size_t total = row_count();
     if (total == 0) return;
     int sel = static_cast<int>(selected_) + delta;
@@ -4150,13 +4150,13 @@ void MeshtasticChannelsView::move_selection(int delta) {
     set_dirty();
 }
 
-bool MeshtasticChannelsView::on_encoder(const EncoderEvent delta) {
+bool MeshCommChannelsView::on_encoder(const EncoderEvent delta) {
     if (delta == 0) return true;
     move_selection(delta > 0 ? 1 : -1);
     return true;
 }
 
-bool MeshtasticChannelsView::on_key(const KeyEvent key) {
+bool MeshCommChannelsView::on_key(const KeyEvent key) {
     if (key == KeyEvent::Down && selected_ + 1 >= row_count()) return false;
     switch (key) {
         case KeyEvent::Up:
@@ -4173,7 +4173,7 @@ bool MeshtasticChannelsView::on_key(const KeyEvent key) {
     }
 }
 
-bool MeshtasticChannelsView::on_touch(const TouchEvent event) {
+bool MeshCommChannelsView::on_touch(const TouchEvent event) {
     if (event.type != TouchEvent::Type::End) return true;  // swallow press/move
     const int rel = event.point.y() - screen_rect().top();
     if (rel < 0 || rel >= LIST_H) return true;  // hint area: ignore
@@ -4185,7 +4185,7 @@ bool MeshtasticChannelsView::on_touch(const TouchEvent event) {
     return true;
 }
 
-void MeshtasticChannelsView::open_row(size_t row) {
+void MeshCommChannelsView::open_row(size_t row) {
     const Row info = row_at(row);
     switch (info.kind) {
         case Row::Primary:
@@ -4214,17 +4214,17 @@ void MeshtasticChannelsView::open_row(size_t row) {
 // What the primary channel is actually called, and the hash byte that name produces -
 // shown because an invisible one-byte mismatch is exactly what makes two nodes deaf to
 // each other while every diagnostic still looks healthy.
-std::string MeshtasticChannelsView::primary_label() const {
+std::string MeshCommChannelsView::primary_label() const {
     const std::string name = (primary_name_ && !primary_name_->empty())
                                  ? *primary_name_
                                  : std::string(PRESET_CHANNEL_NAMES[preset_idx_]);
     uint8_t h = 0;
     for (char c : name) h ^= static_cast<uint8_t>(c);
-    for (uint8_t b : meshtastic::DEFAULT_PSK) h ^= b;
+    for (uint8_t b : meshcomm::DEFAULT_PSK) h ^= b;
     return name + " h" + to_string_hex(h, 2);
 }
 
-void MeshtasticChannelsView::edit_primary_name() {
+void MeshCommChannelsView::edit_primary_name() {
     if (!primary_name_) return;
     // Prompt straight into the setting, like the custom slots do - the keyboard needs a
     // string that outlives it. Pre-filled with the preset name so clearing the field is
@@ -4235,17 +4235,17 @@ void MeshtasticChannelsView::edit_primary_name() {
                     set_dirty(); }, false);
 }
 
-void MeshtasticChannelsView::use_primary() {
+void MeshCommChannelsView::use_primary() {
     *active_ = 0;
     // ...and leave any private thread with it. Switching to the public channel while
     // the chat stayed in a DM meant the row never read as "open", so tapping it again
     // switched channel a second time instead of offering to rename it.
-    if (on_dm_) on_dm_(meshtastic::BROADCAST_ADDR);
+    if (on_dm_) on_dm_(meshcomm::BROADCAST_ADDR);
     if (on_change_) on_change_();
     nav_.pop();
 }
 
-void MeshtasticChannelsView::select_or_edit(int i) {
+void MeshCommChannelsView::select_or_edit(int i) {
     if (!enabled_[i] || names_[i].empty()) {
         // Empty slot -> set the NAME (one keyboard). Enables + activates it.
         edit_custom(i);
@@ -4264,7 +4264,7 @@ void MeshtasticChannelsView::select_or_edit(int i) {
     }
 }
 
-void MeshtasticChannelsView::edit_custom(int i) {
+void MeshCommChannelsView::edit_custom(int i) {
     // ONE keyboard for the channel name. Setting a name enables + activates the
     // channel (unencrypted). Tap the active channel again to add an AES key.
     mesh_prompt(nav_, names_[i], 12, [this, i](std::string&) {
@@ -4274,7 +4274,7 @@ void MeshtasticChannelsView::edit_custom(int i) {
                     set_dirty(); }, false);
 }
 
-int MeshtasticChannelsView::target_slot() const {
+int MeshCommChannelsView::target_slot() const {
     // Highlight a custom channel and the action rows work on it; otherwise they fall
     // back to the active channel, which is how "switch to it, then Delete" behaves.
     const Row info = row_at(selected_);
@@ -4283,7 +4283,7 @@ int MeshtasticChannelsView::target_slot() const {
     return -1;
 }
 
-void MeshtasticChannelsView::send_bell() {
+void MeshCommChannelsView::send_bell() {
     if (!on_bell_) return;
     const Row info = row_at(selected_);
     switch (info.kind) {
@@ -4302,7 +4302,7 @@ void MeshtasticChannelsView::send_bell() {
     nav_.pop();
 }
 
-void MeshtasticChannelsView::delete_channel() {
+void MeshCommChannelsView::delete_channel() {
     const int i = target_slot();
     if (i < 0) return;  // primary (public) can't be deleted
     names_[i].clear();
@@ -4314,7 +4314,7 @@ void MeshtasticChannelsView::delete_channel() {
     set_dirty();
 }
 
-void MeshtasticChannelsView::randomize_key() {
+void MeshCommChannelsView::randomize_key() {
     const int i = target_slot();
     if (i < 0 || !make_key_) return;
     // A random 128-bit key entered as 32 hex characters is taken as the raw AES key,
@@ -4327,7 +4327,7 @@ void MeshtasticChannelsView::randomize_key() {
     set_dirty();
 }
 
-MeshtasticQRView::MeshtasticQRView(NavigationView& nav, const std::string& text, std::string line1, std::string line2)
+MeshCommQRView::MeshCommQRView(NavigationView& nav, const std::string& text, std::string line1, std::string line2)
     : text_(text), line1_(std::move(line1)), line2_(std::move(line2)) {
     add_children({&image_, &button_close_});
     // The widget keeps the pointer, so the text has to live in the view.
@@ -4335,7 +4335,7 @@ MeshtasticQRView::MeshtasticQRView(NavigationView& nav, const std::string& text,
     button_close_.on_select = [&nav](Button&) { nav.pop(); };
 }
 
-void MeshtasticQRView::paint(Painter& painter) {
+void MeshCommQRView::paint(Painter& painter) {
     const auto r = screen_rect();
     painter.fill_rectangle({r.left(), r.top(), screen_width, 60},
                            Theme::getInstance()->bg_darkest->background);
@@ -4345,7 +4345,7 @@ void MeshtasticQRView::paint(Painter& painter) {
                         line2_.substr(0, 30));
 }
 
-void MeshtasticChannelsView::show_qr() {
+void MeshCommChannelsView::show_qr() {
     // Whatever row is highlighted is what gets shared - a private thread offers the
     // node's contact code, a channel its own join code. It used to ask target_slot(),
     // which fell back to the active channel and so only ever produced the public one.
@@ -4353,9 +4353,9 @@ void MeshtasticChannelsView::show_qr() {
     if (sel.kind == Row::Dm && sel.node) {
         const NodeEntry* e = node_db_.find(sel.node);
         if (!e) return;
-        qr_url_ = meshtastic::contact_share_url(e->node_id, e->long_name, e->short_name,
+        qr_url_ = meshcomm::contact_share_url(e->node_id, e->long_name, e->short_name,
                                                 e->public_key, e->has_pubkey);
-        nav_.push<MeshtasticQRView>(
+        nav_.push<MeshCommQRView>(
             qr_url_,
             e->long_name[0] ? std::string(e->long_name) : "!" + to_string_hex(sel.node, 8),
             e->has_pubkey ? "contact  [key]" : "contact  [no key]");
@@ -4366,10 +4366,10 @@ void MeshtasticChannelsView::show_qr() {
     std::string l1, l2;
 
     // Everything the far end needs to end up on our air, not just on our channel.
-    const auto& preset = meshtastic::MODEM_PRESETS[preset_idx_];
-    meshtastic::ChannelShare sh;
-    sh.modem_preset = meshtastic::meshtastic_modem_preset(preset_idx_);
-    sh.region_code = meshtastic::meshtastic_region_code(region_idx_);
+    const auto& preset = meshcomm::MODEM_PRESETS[preset_idx_];
+    meshcomm::ChannelShare sh;
+    sh.modem_preset = meshcomm::meshcomm_modem_preset(preset_idx_);
+    sh.region_code = meshcomm::meshcomm_region_code(region_idx_);
     sh.sf = preset.sf;
     sh.bw_hz = preset.bw_hz;
     sh.cr = cr_;
@@ -4377,39 +4377,39 @@ void MeshtasticChannelsView::show_qr() {
     // its primary and then derives the frequency from THAT name - so without this it
     // retunes away from us and the shared channel is silent, which is exactly what
     // happened. Naming the slot outright removes the guesswork on both sides.
-    sh.channel_num = meshtastic::channel_slot(region_idx_, preset_idx_, freq_slot_,
+    sh.channel_num = meshcomm::channel_slot(region_idx_, preset_idx_, freq_slot_,
                                               primary_name_ ? primary_name_->c_str() : nullptr) +
                      1;
 
     const uint8_t default_psk = 1;  // "the well known public key", as the phone encodes it
     if (i >= 0 && enabled_[i] && !names_[i].empty()) {
         const bool has_key = !keys_[i].empty();
-        if (has_key) MeshtasticView::derive_channel_key(keys_[i], key);
+        if (has_key) MeshCommView::derive_channel_key(keys_[i], key);
         // A custom channel of ours is a SECONDARY one: it shares the primary's air and
         // is told apart by the channel hash. So the primary rides along, first, or the
         // far end installs ours as its primary instead of beside it.
-        sh.primary_name = meshtastic::PRESET_CHANNEL_NAMES[preset_idx_];
+        sh.primary_name = meshcomm::PRESET_CHANNEL_NAMES[preset_idx_];
         sh.primary_psk = &default_psk;
         sh.primary_psk_len = 1;
         sh.name = names_[i].c_str();
         sh.psk = key;
         sh.psk_len = has_key ? sizeof(key) : 0;
-        qr_url_ = meshtastic::channel_share_url(sh);
+        qr_url_ = meshcomm::channel_share_url(sh);
         l1 = "Channel " + names_[i];
-        l2 = std::string(meshtastic::PRESET_CHANNEL_NAMES[preset_idx_]) +
+        l2 = std::string(meshcomm::PRESET_CHANNEL_NAMES[preset_idx_]) +
              (has_key ? "  [encrypted]" : "  [open]");
     } else {
-        sh.name = meshtastic::PRESET_CHANNEL_NAMES[preset_idx_];
+        sh.name = meshcomm::PRESET_CHANNEL_NAMES[preset_idx_];
         sh.psk = &default_psk;
         sh.psk_len = 1;
-        qr_url_ = meshtastic::channel_share_url(sh);
-        l1 = std::string("Channel ") + meshtastic::PRESET_CHANNEL_NAMES[preset_idx_];
+        qr_url_ = meshcomm::channel_share_url(sh);
+        l1 = std::string("Channel ") + meshcomm::PRESET_CHANNEL_NAMES[preset_idx_];
         l2 = "public, well known key";
     }
-    nav_.push<MeshtasticQRView>(qr_url_, l1, l2);
+    nav_.push<MeshCommQRView>(qr_url_, l1, l2);
 }
 
-MeshtasticSetupMenuView::MeshtasticSetupMenuView(Rect parent_rect)
+MeshCommSetupMenuView::MeshCommSetupMenuView(Rect parent_rect)
     : View(parent_rect) {
     add_children({&button_profile_, &button_radio_, &button_privacy_,
                   &button_system_, &button_chat_, &disclaimer_});
@@ -4420,11 +4420,11 @@ MeshtasticSetupMenuView::MeshtasticSetupMenuView(Rect parent_rect)
     button_chat_.on_select = [this](Button&) { if (on_open_) on_open_(4); };
 }
 
-void MeshtasticSetupMenuView::focus() {
+void MeshCommSetupMenuView::focus() {
     button_profile_.focus();
 }
 
-void MeshtasticSetupMenuView::paint(Painter& painter) {
+void MeshCommSetupMenuView::paint(Painter& painter) {
     const auto r = screen_rect();
     painter.fill_rectangle({r.left(), r.top(), screen_width, r.height()},
                            Theme::getInstance()->bg_darkest->background);
@@ -4520,7 +4520,7 @@ MeshProfilePageView::MeshProfilePageView(NavigationView& nav, MeshSettings& cfg,
             }
             // 0 is "unset" and all-ones is the broadcast address; a node answering to
             // either is a node the mesh cannot address.
-            if (!digits || id == 0 || id == meshtastic::BROADCAST_ADDR) return;
+            if (!digits || id == 0 || id == meshcomm::BROADCAST_ADDR) return;
             cfg_.node_id = id;
             button_id_.set_text(to_string_hex(cfg_.node_id, 8));
             changed(); }, false);
@@ -4538,7 +4538,7 @@ MeshProfilePageView::MeshProfilePageView(NavigationView& nav, MeshSettings& cfg,
         x ^= x >> 17;
         x ^= x << 5;
         x *= 0x9e3779b9u;
-        if (x == 0 || x == meshtastic::BROADCAST_ADDR) x = 0x0BADC0DEu;
+        if (x == 0 || x == meshcomm::BROADCAST_ADDR) x = 0x0BADC0DEu;
         cfg_.node_id = x;
         button_id_.set_text(to_string_hex(cfg_.node_id, 8));
         changed();
@@ -4647,9 +4647,9 @@ MeshRadioPageView::MeshRadioPageView(NavigationView& nav, MeshSettings& cfg, Mes
 
     {
         OptionsField::options_t opts;
-        opts.reserve(meshtastic::NUM_REGIONS);
-        for (uint8_t i = 0; i < meshtastic::NUM_REGIONS; i++)
-            opts.emplace_back(meshtastic::REGIONS[i].name, i);
+        opts.reserve(meshcomm::NUM_REGIONS);
+        for (uint8_t i = 0; i < meshcomm::NUM_REGIONS; i++)
+            opts.emplace_back(meshcomm::REGIONS[i].name, i);
         field_region_.set_options(std::move(opts));
     }
     field_region_.set_by_value(cfg_.region_idx);
@@ -4661,17 +4661,17 @@ MeshRadioPageView::MeshRadioPageView(NavigationView& nav, MeshSettings& cfg, Mes
 
     {
         OptionsField::options_t opts;
-        opts.reserve(meshtastic::NUM_MODEM_PRESETS);
-        for (uint8_t i = 0; i < meshtastic::NUM_MODEM_PRESETS; i++) {
-            if (i == meshtastic::PRESET_VERY_LONG_SLOW) continue;  // see mesh_regions.hpp
-            opts.emplace_back(meshtastic::MODEM_PRESETS[i].name, i);
+        opts.reserve(meshcomm::NUM_MODEM_PRESETS);
+        for (uint8_t i = 0; i < meshcomm::NUM_MODEM_PRESETS; i++) {
+            if (i == meshcomm::PRESET_VERY_LONG_SLOW) continue;  // see mesh_regions.hpp
+            opts.emplace_back(meshcomm::MODEM_PRESETS[i].name, i);
         }
         field_preset_.set_options(std::move(opts));
     }
     // Anyone already sitting on it lands on LONG_SLOW, which is what our table gave it
     // anyway - same spreading factor, same bandwidth, and it exists on the other side.
-    if (cfg_.preset_idx == meshtastic::PRESET_VERY_LONG_SLOW)
-        cfg_.preset_idx = meshtastic::PRESET_LONG_SLOW;
+    if (cfg_.preset_idx == meshcomm::PRESET_VERY_LONG_SLOW)
+        cfg_.preset_idx = meshcomm::PRESET_LONG_SLOW;
     field_preset_.set_by_value(cfg_.preset_idx);
     field_preset_.on_change = [this](size_t, OptionsField::value_t v) {
         cfg_.preset_idx = static_cast<uint8_t>(v);
@@ -5005,7 +5005,7 @@ void MeshChatPageView::paint(Painter& painter) {
     painter.draw_string({x + 4 * 8, y}, fg, small ? "5x8" : "8x16");
 }
 // ============================================================================
-// MeshtasticView (main controller)
+// MeshCommView (main controller)
 // ============================================================================
 
 // Every setting this app keeps on the card: its name on disk, where it lives inside
@@ -5128,7 +5128,7 @@ const SettingDef SETTING_DEFS[] = {
 };
 }  // namespace
 
-__attribute__((noinline)) SettingBindings MeshtasticView::settings_bindings() {
+__attribute__((noinline)) SettingBindings MeshCommView::settings_bindings() {
     SettingBindings b;
     b.reserve(sizeof(SETTING_DEFS) / sizeof(SETTING_DEFS[0]));
     auto* base = reinterpret_cast<uint8_t*>(&cfg_);
@@ -5158,7 +5158,7 @@ __attribute__((noinline)) SettingBindings MeshtasticView::settings_bindings() {
     return b;
 }
 
-MeshtasticView::MeshtasticView(NavigationView& nav)
+MeshCommView::MeshCommView(NavigationView& nav)
     : nav_(nav),
       chat_view_(nav, router_, node_db_, {0, 3 * 8, screen_width, screen_height - 40}),
       nodes_view_(nav, node_db_, {0, 3 * 8, screen_width, screen_height - 40}),
@@ -5177,7 +5177,7 @@ MeshtasticView::MeshtasticView(NavigationView& nav)
     // and the phantom peers that leaves behind take hours to age out of everyone's
     // node list. Named after it too, the way Meshtastic names a node from its address.
     if (cfg_.node_id == 0xDEADBEEFu || cfg_.node_id == 0 ||
-        cfg_.node_id == meshtastic::BROADCAST_ADDR) {
+        cfg_.node_id == meshcomm::BROADCAST_ADDR) {
         const auto now = rtc_time::now();
         uint32_t x = (static_cast<uint32_t>(now.year()) << 26) ^
                      (static_cast<uint32_t>(now.day()) << 21) ^
@@ -5188,7 +5188,7 @@ MeshtasticView::MeshtasticView(NavigationView& nav)
         x ^= x >> 17;
         x ^= x << 5;
         x *= 0x9e3779b9u;
-        if (x == 0 || x == meshtastic::BROADCAST_ADDR) x = 0x0BADC0DEu;
+        if (x == 0 || x == meshcomm::BROADCAST_ADDR) x = 0x0BADC0DEu;
         cfg_.node_id = x;
         const std::string tail = to_string_hex(x & 0xFFFF, 4);
         cfg_.node_long_str = "Mesh-" + tail;
@@ -5578,7 +5578,7 @@ MeshtasticView::MeshtasticView(NavigationView& nav)
     // The chat "Ch" button opens the conversations list: channels (name + key =
     // encryption) and the direct-message threads.
     auto open_channels = [this, open_dm]() {
-        auto* v = nav_.push<MeshtasticChannelsView>(cfg_.preset_idx, cfg_.region_idx, cfg_.freq_slot, active_coding_rate(), cfg_.ch_name, cfg_.ch_key, cfg_.ch_enabled, &cfg_.active_channel, &cfg_.primary_name, node_db_, chat_view_.open_dm(), [this]() { apply_channels(); persist(); }, open_dm, [this]() { return random_channel_key(); });
+        auto* v = nav_.push<MeshCommChannelsView>(cfg_.preset_idx, cfg_.region_idx, cfg_.freq_slot, active_coding_rate(), cfg_.ch_name, cfg_.ch_key, cfg_.ch_enabled, &cfg_.active_channel, &cfg_.primary_name, node_db_, chat_view_.open_dm(), [this]() { apply_channels(); persist(); }, open_dm, [this]() { return random_channel_key(); });
         v->set_on_bell([this](uint8_t channel, uint32_t node) { send_bell(channel, node); });
     };
     chat_view_.set_on_channels(open_channels);
@@ -5605,10 +5605,10 @@ MeshtasticView::MeshtasticView(NavigationView& nav)
     // send us an encrypted direct message without anyone typing anything.
     hooks_.send_telemetry = [this]() { broadcast_telemetry(); };
     hooks_.share_me = [this]() {
-        share_url_ = meshtastic::contact_share_url(cfg_.node_id, cfg_.node_long_name,
+        share_url_ = meshcomm::contact_share_url(cfg_.node_id, cfg_.node_long_name,
                                                    cfg_.node_short_name, pki_pub_,
                                                    cfg_.pki_enabled);
-        nav_.push<MeshtasticQRView>(share_url_,
+        nav_.push<MeshCommQRView>(share_url_,
                                     cfg_.node_long_name[0] ? std::string(cfg_.node_long_name)
                                                            : std::string("this node"),
                                     cfg_.pki_enabled ? "my contact  [key]"
@@ -5657,7 +5657,7 @@ MeshtasticView::MeshtasticView(NavigationView& nav)
     telemetry_timer_ = (telp0 > 480) ? telp0 - 480 : 0;
 }
 
-MeshtasticView::~MeshtasticView() {
+MeshCommView::~MeshCommView() {
     // Clear the models' enabled_ flags (not just radio::disable()). The models
     // are global singletons that outlive this view; leaving enabled_ set made
     // the NEXT launch's start_rx() set_*() calls message a shut-down M4 before
@@ -5676,15 +5676,15 @@ MeshtasticView::~MeshtasticView() {
     chThdSleepMilliseconds(50);
 }
 
-void MeshtasticView::focus() {
+void MeshCommView::focus() {
     tab_view_.focus();
 }
 
-void MeshtasticView::set_parent_rect(const Rect new_parent_rect) {
+void MeshCommView::set_parent_rect(const Rect new_parent_rect) {
     View::set_parent_rect(new_parent_rect);
 }
 
-uint32_t MeshtasticView::identity_signature() const {
+uint32_t MeshCommView::identity_signature() const {
     // Cheap fingerprint of everything a peer learns from our NodeInfo. Only a real
     // change is worth an out-of-turn announcement.
     uint32_t h = cfg_.node_id ^ (static_cast<uint32_t>(cfg_.hw_model) << 8) ^
@@ -5694,7 +5694,7 @@ uint32_t MeshtasticView::identity_signature() const {
     return h;
 }
 
-void MeshtasticView::apply_settings() {
+void MeshCommView::apply_settings() {
     // Router keeps our id: outgoing packets must carry the current one.
     router_.set_local_node(cfg_.node_id, DEFAULT_PSK, sizeof(DEFAULT_PSK));
     apply_channels();  // channel hashes follow the preset name
@@ -5724,7 +5724,7 @@ void MeshtasticView::apply_settings() {
     persist();  // survive a later crash or power-off
 }
 
-void MeshtasticView::pick_position_on_map() {
+void MeshCommView::pick_position_on_map() {
     float clat = cfg_.fixed_lat, clon = cfg_.fixed_lon;
     if (clat == 0.0f && clon == 0.0f && has_gps_fix_) {
         clat = static_cast<float>(gps_position_.latitude);
@@ -5749,22 +5749,22 @@ void MeshtasticView::pick_position_on_map() {
 // arrived. A broadcast's is the implicit one - hearing a neighbour flood our own packet
 // back - and that path used to turn the dot green and leave the retry timer running, so
 // a message already known to have arrived was sent two more times for nothing.
-void MeshtasticView::stop_retry(uint32_t pid) {
+void MeshCommView::stop_retry(uint32_t pid) {
     if (!pid || pid != retry_pid_) return;
     retry_len_ = 0;
     retry_pid_ = 0;
     chat_view_.set_retry({});
 }
 
-void MeshtasticView::arm_retry(const uint8_t* data, size_t len) {
+void MeshCommView::arm_retry(const uint8_t* data, size_t len) {
     // A broadcast is repeated too. It has nobody in particular to acknowledge it, but
     // it has the implicit one: hearing our own packet flooded back by a neighbour. If
     // that never comes, nobody heard us, and trying again is exactly the right answer.
-    if (len < meshtastic::PKT_HEADER_SIZE || !cfg_.chat.tx_retries) return;
+    if (len < meshcomm::PKT_HEADER_SIZE || !cfg_.chat.tx_retries) return;
     const uint32_t to = data[0] | (data[1] << 8) | (data[2] << 16) |
                         (static_cast<uint32_t>(data[3]) << 24);
     const bool want_ack = (data[12] >> 3) & 1;
-    if (to != meshtastic::BROADCAST_ADDR && !want_ack) return;
+    if (to != meshcomm::BROADCAST_ADDR && !want_ack) return;
 
     // Locked to transmit: nothing is received, so no acknowledgement can arrive and
     // there is nothing for retries to wait for. Counting attempts would only be
@@ -5783,7 +5783,7 @@ void MeshtasticView::arm_retry(const uint8_t* data, size_t len) {
     chat_view_.set_retry("0/" + to_string_dec_uint(cfg_.chat.tx_retries));
 }
 
-void MeshtasticView::resend_lora_config() {
+void MeshCommView::resend_lora_config() {
     const auto& preset = MODEM_PRESETS[cfg_.preset_idx];
     baseband::set_lora_config(preset.sf, preset.bw_hz, active_coding_rate(), cfg_.node_id);
 }
@@ -5799,29 +5799,29 @@ void MeshtasticView::resend_lora_config() {
 //
 // The firmware's own global cap (config_tx_gain_max_db) and its TX-disable switch apply
 // on top of whatever this returns: the operator's system-wide choice always wins.
-uint8_t MeshtasticView::active_tx_gain() const {
+uint8_t MeshCommView::active_tx_gain() const {
     constexpr uint8_t GAIN_MAX = MESH_TX_GAIN_MAX;  // 47 on a One, 31 on a Pro
     if (cfg_.tx_pwr_mode == 1) return GAIN_MAX;     // max
     if (cfg_.tx_pwr_mode == 2) return (cfg_.tx_pwr_db > GAIN_MAX) ? GAIN_MAX : cfg_.tx_pwr_db;
 
     int8_t most = -128;  // most permissive region
-    for (uint8_t i = 0; i < meshtastic::NUM_REGIONS; i++)
-        if (meshtastic::REGIONS[i].max_power_dbm > most) most = meshtastic::REGIONS[i].max_power_dbm;
-    const uint8_t idx = (cfg_.region_idx < meshtastic::NUM_REGIONS) ? cfg_.region_idx : 0;
-    const int down = most - meshtastic::REGIONS[idx].max_power_dbm;
+    for (uint8_t i = 0; i < meshcomm::NUM_REGIONS; i++)
+        if (meshcomm::REGIONS[i].max_power_dbm > most) most = meshcomm::REGIONS[i].max_power_dbm;
+    const uint8_t idx = (cfg_.region_idx < meshcomm::NUM_REGIONS) ? cfg_.region_idx : 0;
+    const int down = most - meshcomm::REGIONS[idx].max_power_dbm;
     return (down >= GAIN_MAX) ? 0 : static_cast<uint8_t>(GAIN_MAX - down);
 }
 
-uint8_t MeshtasticView::active_coding_rate() const {
+uint8_t MeshCommView::active_coding_rate() const {
     // The override if there is one, the preset's own rate otherwise. This is what we
     // TRANSMIT at. The receiver no longer depends on it: it takes each packet's rate
     // from that packet's own header, so a wrong entry here can no longer make us
     // misread what other people send.
     const uint8_t cr = cfg_.coding_rate;
-    return (cr >= 5 && cr <= 8) ? cr : meshtastic::MODEM_PRESETS[cfg_.preset_idx].cr;
+    return (cr >= 5 && cr <= 8) ? cr : meshcomm::MODEM_PRESETS[cfg_.preset_idx].cr;
 }
 
-void MeshtasticView::start_deferred() {
+void MeshCommView::start_deferred() {
     // Load-or-generate our Curve25519 identity keypair and hand it to the router
     // (must follow set_local_node: the id feeds the first-boot key entropy).
     init_pki();
@@ -5831,7 +5831,7 @@ void MeshtasticView::start_deferred() {
     // though decoded byte-exact, were silently rejected). apply_channels() derives it.
     apply_channels();
     if (cfg_.logging) {
-        logger_ = std::make_unique<MeshtasticLogger>();
+        logger_ = std::make_unique<MeshCommLogger>();
         // /LOGS, like the chat history: the card always has it, and creating a
         // directory costs flash this app does not have. The old path was /MESHTASTIC,
         // which the card does not have - the log had nowhere to go.
@@ -5840,7 +5840,7 @@ void MeshtasticView::start_deferred() {
     start_rx();
 }
 
-void MeshtasticView::start_rx() {
+void MeshCommView::start_rx() {
     is_transmitting_ = false;
     // A fresh demodulator is never mid-packet; the status message from the old one
     // (if any) can't arrive any more, so don't let a stale "busy" hold TX.
@@ -5907,7 +5907,7 @@ void MeshtasticView::start_rx() {
     }
 }
 
-void MeshtasticView::trigger_tx() {
+void MeshCommView::trigger_tx() {
     is_transmitting_ = true;
     tx_start_tick_ = uptime_ticks_;
     chat_view_.set_pkt_indicator(true);
@@ -5950,7 +5950,7 @@ void MeshtasticView::trigger_tx() {
     baseband::send_lora_packet(tx_buf_, tx_len_);
 }
 
-void MeshtasticView::on_tx_done(uint8_t nsym) {
+void MeshCommView::on_tx_done(uint8_t nsym) {
     (void)nsym;
     transmitter_model.disable();
     tx_pending_ = false;
@@ -5975,7 +5975,7 @@ void MeshtasticView::on_tx_done(uint8_t nsym) {
     start_rx();
 }
 
-void MeshtasticView::update_radio_config() {
+void MeshCommView::update_radio_config() {
     // Frequency: explicit override takes priority over region table
     const uint64_t freq = (cfg_.freq_override_hz != 0)
                               ? static_cast<uint64_t>(cfg_.freq_override_hz)
@@ -5997,7 +5997,7 @@ void MeshtasticView::update_radio_config() {
 // own. A concatenation like this leaves half a dozen std::string temporaries behind,
 // and on_lora_packet is one of the deepest things the M0 runs on its 4 KB process
 // stack - the temporaries alone were a quarter of it.
-__attribute__((noinline)) void MeshtasticView::announce_node(const NodeEntry& e,
+__attribute__((noinline)) void MeshCommView::announce_node(const NodeEntry& e,
                                                              uint32_t from,
                                                              bool named) {
     // Drawn in the node's own colour, the same one that marks its messages and its row
@@ -6010,7 +6010,7 @@ __attribute__((noinline)) void MeshtasticView::announce_node(const NodeEntry& e,
         chat_view_.write_colour("* node " + to_string_hex(from, 8) + " joined\n", e.colour);
 }
 
-__attribute__((noinline)) void MeshtasticView::announce_relay(uint32_t from,
+__attribute__((noinline)) void MeshCommView::announce_relay(uint32_t from,
                                                               const uint8_t* relay) {
     // The id goes in the line: a relayed frame is the one place a bit error can reach
     // the air, so it can be compared with what the far node logs.
@@ -6027,7 +6027,7 @@ __attribute__((noinline)) void MeshtasticView::announce_relay(uint32_t from,
                              " hop " + to_string_dec_uint((hs > hl) ? (hs - hl) : 0) + "\n");
 }
 
-void MeshtasticView::on_lora_packet(const LoRaPacketMessage* msg) {
+void MeshCommView::on_lora_packet(const LoRaPacketMessage* msg) {
     if (!msg) return;
     if (msg->length < PKT_HEADER_SIZE) return;
     // Transmit-only: what arrives is not acted on - no chat lines, no node list, no
@@ -6116,7 +6116,7 @@ void MeshtasticView::on_lora_packet(const LoRaPacketMessage* msg) {
     }
 }
 
-void MeshtasticView::refresh_own_position() {
+void MeshCommView::refresh_own_position() {
     // A live GPS fix always wins and drives the Map via on_gps_update.
     if (has_gps_fix_) return;
     // No live fix yet: with GPS off, show the manually-entered Setup position;
@@ -6129,7 +6129,7 @@ void MeshtasticView::refresh_own_position() {
         map_view_.clear_fix();
 }
 
-void MeshtasticView::on_gps_update(const GPSPosDataMessage* msg) {
+void MeshCommView::on_gps_update(const GPSPosDataMessage* msg) {
     if (!msg) return;
     const float lat = msg->lat;
     const float lon = msg->lon;
@@ -6159,7 +6159,7 @@ void MeshtasticView::on_gps_update(const GPSPosDataMessage* msg) {
     }
 }
 
-void MeshtasticView::on_timer() {
+void MeshCommView::on_timer() {
     // The keyboard has no tick of its own: one handler per message, and this is it.
     mesh_text_entry_tick();
 
@@ -6517,13 +6517,13 @@ void MeshtasticView::on_timer() {
     }
 }
 
-void MeshtasticView::on_lora_rx_status(const LoRaRxStatusMessage* msg) {
+void MeshCommView::on_lora_rx_status(const LoRaRxStatusMessage* msg) {
     if (!msg) return;
     rx_busy_ = msg->receiving;
     rx_busy_tick_ = uptime_ticks_;
 }
 
-bool MeshtasticView::queue_tx(const uint8_t* data, size_t len, bool from_user) {
+bool MeshCommView::queue_tx(const uint8_t* data, size_t len, bool from_user) {
     if (!len) return false;
     // Receive-only: the antenna stays quiet, whatever asked to transmit - receipts,
     // relays, announcements and the user's own messages alike.
@@ -6555,7 +6555,7 @@ bool MeshtasticView::queue_tx(const uint8_t* data, size_t len, bool from_user) {
     return true;
 }
 
-void MeshtasticView::store_and_forward(const meshtastic::MeshPacket& pkt) {
+void MeshCommView::store_and_forward(const meshcomm::MeshPacket& pkt) {
     if (!cfg_.sf_enabled || pkt.data.portnum != PortNum::TEXT_MESSAGE) return;
     if (pkt.header.from == cfg_.node_id) return;
 
@@ -6573,7 +6573,7 @@ void MeshtasticView::store_and_forward(const meshtastic::MeshPacket& pkt) {
         // Never someone else's private message - replaying those in clear to whoever
         // typed "SF" is what this used to do.
         for (const auto& m : sf_store_) {
-            const bool bcast = (m.to == meshtastic::BROADCAST_ADDR &&
+            const bool bcast = (m.to == meshcomm::BROADCAST_ADDR &&
                                 m.channel == pkt.channel_index);
             const bool theirs = (m.to == pkt.header.from);
             if ((bcast || theirs) && m.from != pkt.header.from)
@@ -6615,7 +6615,7 @@ void MeshtasticView::store_and_forward(const meshtastic::MeshPacket& pkt) {
                                                       " from " + to_string_hex(pkt.header.from & 0xFFFF, 4) + "\n");
 }
 
-std::string MeshtasticView::active_channel_name() const {
+std::string MeshCommView::active_channel_name() const {
     // The primary channel is named after the preset unless the user has renamed it -
     // the same name the channels screen shows, and the same one the channel hash is
     // derived from, so a notice quoting it can be compared with a stock node's setup.
@@ -6623,17 +6623,17 @@ std::string MeshtasticView::active_channel_name() const {
     // anything can call this. Clamped here as well because "elsewhere" is not a
     // guarantee a reader can check at a glance, and the cost is two comparisons.
     if (cfg_.active_channel == 0 || cfg_.active_channel > MeshSettings::NUM_CUSTOM) {
-        const size_t np = sizeof(meshtastic::PRESET_CHANNEL_NAMES) /
-                          sizeof(meshtastic::PRESET_CHANNEL_NAMES[0]);
+        const size_t np = sizeof(meshcomm::PRESET_CHANNEL_NAMES) /
+                          sizeof(meshcomm::PRESET_CHANNEL_NAMES[0]);
         const uint8_t pi = (cfg_.preset_idx < np) ? cfg_.preset_idx : 0;
         return cfg_.primary_name.empty()
-                   ? std::string(meshtastic::PRESET_CHANNEL_NAMES[pi])
+                   ? std::string(meshcomm::PRESET_CHANNEL_NAMES[pi])
                    : cfg_.primary_name;
     }
     return cfg_.ch_name[cfg_.active_channel - 1];
 }
 
-std::string MeshtasticView::random_channel_key() {
+std::string MeshCommView::random_channel_key() {
     // Seeded from the RF noise pool that every received packet stirs, so the key is
     // not a function of the boot clock alone. 32 hex characters is what
     // derive_channel_key() takes as a raw AES-128 key.
@@ -6647,7 +6647,7 @@ std::string MeshtasticView::random_channel_key() {
     return out;
 }
 
-void MeshtasticView::broadcast_nodeinfo() {
+void MeshCommView::broadcast_nodeinfo() {
     uint8_t* const buf = pkt_scratch;
     size_t len = router_.build_nodeinfo_tx(buf, sizeof(pkt_scratch),
                                            cfg_.node_long_name, cfg_.node_short_name);
@@ -6660,7 +6660,7 @@ void MeshtasticView::broadcast_nodeinfo() {
                                  cfg_.node_long_name + "\n");
 }
 
-void MeshtasticView::send_bell(uint8_t channel, uint32_t node) {
+void MeshCommView::send_bell(uint8_t channel, uint32_t node) {
     // A message whose whole content is the bell character: Meshtastic clients treat it
     // as an alert and ring, which is the point - it needs no words.
     const bool to_node = (channel == 0xFF);
@@ -6684,7 +6684,7 @@ void MeshtasticView::send_bell(uint8_t channel, uint32_t node) {
                                  "\n");
 }
 
-void MeshtasticView::broadcast_position() {
+void MeshCommView::broadcast_position() {
     // Without a live fix everything about the position comes from the settings - and
     // that has to include the coordinates. Only the altitude and the satellite count
     // were being copied here, while latitude and longitude were left at whatever
@@ -6714,7 +6714,7 @@ void MeshtasticView::broadcast_position() {
     if (len > 0 && queue_tx(buf, len)) announce_position();
 }
 
-void MeshtasticView::broadcast_neighborinfo() {
+void MeshCommView::broadcast_neighborinfo() {
     // Meshtastic keeps this off the public channel: runOnce() only puts it on the air
     // when the primary channel is not the default one, or the frequency slot is not the
     // default either. It is a heavy packet and the shared channel is busy enough.
@@ -6726,7 +6726,7 @@ void MeshtasticView::broadcast_neighborinfo() {
         chat_view_.write_console("* neighbors sent\n");
 }
 
-void MeshtasticView::announce_position() {
+void MeshCommView::announce_position() {
     // Identity, position and metrics travel as three separate packets - NodeInfo says
     // only who we are - so each says so for itself. The coordinates themselves are on
     // the Data tab already; repeating them here would only be noise.
@@ -6735,7 +6735,7 @@ void MeshtasticView::announce_position() {
                              (live ? "live GPS" : "fixed") + ")\n");
 }
 
-void MeshtasticView::read_battery() {
+void MeshCommView::read_battery() {
     // BatteryStateMessage is only emitted by the Battery Info app, so read the
     // fuel gauge directly (i2c0 is free during normal operation - the charger
     // loop only runs in deep-sleep/charge mode).
@@ -6766,7 +6766,7 @@ void MeshtasticView::read_battery() {
                           batt_have_current_ && batt_charging_);
 }
 
-void MeshtasticView::on_environment_update(const EnvironmentDataMessage* msg) {
+void MeshCommView::on_environment_update(const EnvironmentDataMessage* msg) {
     if (!msg) return;
     telemetry_.temperature = msg->temperature;
     telemetry_.relative_humidity = msg->humidity;
@@ -6775,7 +6775,7 @@ void MeshtasticView::on_environment_update(const EnvironmentDataMessage* msg) {
     map_view_.set_environment(msg->temperature, msg->humidity, msg->pressure);
 }
 
-void MeshtasticView::apply_telemetry_overrides(TelemetryData& t) const {
+void MeshCommView::apply_telemetry_overrides(TelemetryData& t) const {
     // Uptime first: the callers used to write the real figure AFTER this ran, which
     // would have overwritten a custom one.
     switch (cfg_.telemetry.up_mode) {
@@ -6840,7 +6840,7 @@ void MeshtasticView::apply_telemetry_overrides(TelemetryData& t) const {
     t.has_air = false;
 }
 
-void MeshtasticView::broadcast_telemetry() {
+void MeshCommView::broadcast_telemetry() {
     read_battery();
     // Build a TX copy so the local Map keeps showing the REAL readings while we
     // broadcast whatever the user configured (real / custom / charging).
@@ -6904,7 +6904,7 @@ void MeshtasticView::broadcast_telemetry() {
     }
 }
 
-void MeshtasticView::derive_channel_key(const std::string& text, uint8_t out[16]) {
+void MeshCommView::derive_channel_key(const std::string& text, uint8_t out[16]) {
     bool all_hex = (text.size() == 32);
     for (size_t i = 0; all_hex && i < 32; i++)
         if (hex_digit(text[i]) < 0) all_hex = false;
@@ -6922,17 +6922,17 @@ void MeshtasticView::derive_channel_key(const std::string& text, uint8_t out[16]
         out[i] = static_cast<uint8_t>(text[i % text.size()] ^ (0x9E * (i + 1)));
 }
 
-void MeshtasticView::apply_channels() {
+void MeshCommView::apply_channels() {
     // Slot 0 = primary (preset default channel name + well-known PSK).
     // The name is whatever the user set, falling back to the preset's. Deriving it from
     // the preset alone only ever worked against a node whose own primary name happened
     // to match - and a configured Meshtastic node stores an explicit one that does not
     // change with its preset.
     if (cfg_.primary_name.empty()) {
-        channel_hash_ = meshtastic::preset_channel_hash(cfg_.preset_idx, DEFAULT_PSK,
+        channel_hash_ = meshcomm::preset_channel_hash(cfg_.preset_idx, DEFAULT_PSK,
                                                         sizeof(DEFAULT_PSK));
     } else {
-        channel_hash_ = meshtastic::channel_hash(cfg_.primary_name.c_str(), DEFAULT_PSK,
+        channel_hash_ = meshcomm::channel_hash(cfg_.primary_name.c_str(), DEFAULT_PSK,
                                                  sizeof(DEFAULT_PSK));
     }
     router_.set_channel(0, channel_hash_, DEFAULT_PSK, sizeof(DEFAULT_PSK), true);
@@ -6943,7 +6943,7 @@ void MeshtasticView::apply_channels() {
             uint8_t key[16];
             derive_channel_key(cfg_.ch_key[i], key);
             router_.set_channel(i + 1,
-                                meshtastic::channel_hash(cfg_.ch_name[i].c_str(), key, 16),
+                                meshcomm::channel_hash(cfg_.ch_name[i].c_str(), key, 16),
                                 key, 16, true);
         } else {
             router_.set_channel(i + 1, 0, nullptr, 0, false);
@@ -6965,7 +6965,7 @@ void MeshtasticView::apply_channels() {
     chat_view_.set_channel_index(cfg_.active_channel);
 }
 
-void MeshtasticView::update_utilisation() {
+void MeshCommView::update_utilisation() {
     // Sample the two busy flags every tick, then roll the window on every bucket.
     if (rx_busy_ && util_rx_[util_slot_] < 0xFFFF) util_rx_[util_slot_]++;
     if (tx_pending_ && util_tx_[util_slot_] < 0xFFFF) util_tx_[util_slot_]++;
@@ -6994,7 +6994,7 @@ void MeshtasticView::update_utilisation() {
     map_view_.set_uptime(uptime_ticks_ / 60);  // ticks are ~60 Hz; the wire carries seconds
 }
 
-void MeshtasticView::save_known_nodes() {
+void MeshCommView::save_known_nodes() {
     // Every node we can name or hold a key for, not only the ones we have a private
     // thread with. A peer's public key travels in its NodeInfo and nowhere else, and a
     // stock node sends that once every few hours - so losing the key on restart meant
@@ -7020,7 +7020,7 @@ void MeshtasticView::save_known_nodes() {
     }
 }
 
-void MeshtasticView::load_known_nodes() {
+void MeshCommView::load_known_nodes() {
     auto f = std::make_unique<File>();
     if (f->open(u"/LOGS/mesh_dms.txt").is_valid()) return;
     const size_t size = f->size();
@@ -7088,7 +7088,7 @@ void MeshtasticView::load_known_nodes() {
     }
 }
 
-void MeshtasticView::pack_extras() {
+void MeshCommView::pack_extras() {
     static const char* HEX = "0123456789abcdef";
     cfg_.extra_pack.clear();
     cfg_.extra_pack.reserve(NUM_EXTRA_METRICS * 5);
@@ -7099,7 +7099,7 @@ void MeshtasticView::pack_extras() {
     }
 }
 
-void MeshtasticView::unpack_extras() {
+void MeshCommView::unpack_extras() {
     for (size_t k = 0; k < NUM_EXTRA_METRICS; k++) {
         const size_t at = k * 5;
         if (at + 4 >= cfg_.extra_pack.size()) break;
@@ -7117,11 +7117,11 @@ void MeshtasticView::unpack_extras() {
     }
 }
 
-void MeshtasticView::apply_key_repeat() {
+void MeshCommView::apply_key_repeat() {
     set_switches_repeat_config(cfg_.key_repeat ? saved_repeat_ : SwitchesState{});
 }
 
-void MeshtasticView::persist() {
+void MeshCommView::persist() {
     // Mirror the char[] node names into their bound std::string copies, then write
     // the whole settings block to /SETTINGS/meshtastic.ini right now.
     cfg_.node_long_str = cfg_.node_long_name;
@@ -7130,7 +7130,7 @@ void MeshtasticView::persist() {
     settings_.save();
 }
 
-void MeshtasticView::init_pki() {
+void MeshCommView::init_pki() {
     // Decode a persisted 64-hex-char private key, if present and valid.
     bool have = cfg_.pki_priv_hex.size() == 64;
     if (have) {
@@ -7152,12 +7152,12 @@ void MeshtasticView::init_pki() {
         generate_pki_key();
         have = true;
     }
-    if (have) meshtastic::pki::x25519_base(pki_pub_, pki_priv_);
+    if (have) meshcomm::pki::x25519_base(pki_pub_, pki_priv_);
     // Advertise + use PKC only when enabled AND we actually hold a key.
     router_.set_pki(pki_priv_, pki_pub_, have && cfg_.pki_enabled);
 }
 
-void MeshtasticView::generate_pki_key() {
+void MeshCommView::generate_pki_key() {
     // Mix every entropy source we have through SHA-256, then clamp per RFC 7748:
     //  - full RTC date+time (not just seconds),
     //  - uptime at the (unpredictable) instant PKC was enabled,
@@ -7171,9 +7171,9 @@ void MeshtasticView::generate_pki_key() {
     uint32_t words[8] = {
         rtc_packed, uptime_ticks_, cfg_.node_id, rand_state_,
         entropy_pool_, entropy_pool_ ^ 0x9E3779B9u, rand_next(), rand_next()};
-    meshtastic::pki::sha256(reinterpret_cast<const uint8_t*>(words),
+    meshcomm::pki::sha256(reinterpret_cast<const uint8_t*>(words),
                             sizeof(words), pki_priv_);
-    meshtastic::pki::clamp_private(pki_priv_);
+    meshcomm::pki::clamp_private(pki_priv_);
     static const char H[] = "0123456789abcdef";
     cfg_.pki_priv_hex.clear();
     for (size_t i = 0; i < 32; ++i) {
@@ -7183,7 +7183,7 @@ void MeshtasticView::generate_pki_key() {
     persist();  // keep the identity stable across reboots
 }
 
-uint32_t MeshtasticView::rand_next() {
+uint32_t MeshCommView::rand_next() {
     uint32_t x = rand_state_;
     x ^= x << 13;
     x ^= x >> 17;
@@ -7192,7 +7192,7 @@ uint32_t MeshtasticView::rand_next() {
     return rand_state_;
 }
 
-void MeshtasticView::randomize_identity() {
+void MeshCommView::randomize_identity() {
     // Fold in the RTC so successive boots pick different identities.
     rand_state_ ^= (static_cast<uint32_t>(rtc_time::now().second()) + 1u) * 0x9e3779b9u;
 

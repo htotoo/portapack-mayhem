@@ -13,7 +13,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace meshtastic {
+namespace meshcomm {
 
 // The whole node table lives in the app object, which sits in a 43 kB heap shared with
 // everything else the app allocates. Each entry costs 216 bytes, and the number is
@@ -176,6 +176,6 @@ class NodeDB {
     NodeEntry* insert(uint32_t node_id);
 };
 
-}  // namespace meshtastic
+}  // namespace meshcomm
 
 #endif /* __MESH_NODEDB_H__ */

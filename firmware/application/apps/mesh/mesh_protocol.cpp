@@ -9,7 +9,7 @@
 #include <cstring>
 #include <algorithm>
 
-namespace meshtastic {
+namespace meshcomm {
 
 // ---- DecodedData -----------------------------------------------------------
 
@@ -1084,4 +1084,4 @@ std::string contact_share_url(uint32_t node_id, const char* long_name, const cha
     return url;
 }
 
-}  // namespace meshtastic
+}  // namespace meshcomm

@@ -386,7 +386,7 @@ set(MODE_CPPSRC
 DeclareTargets(PAMA am_audio)
 
 
-### LoRa RX (Meshtastic)
+### LoRa RX (MeshComm)
 
 
 set(MODE_FLAGS "-Os")
@@ -400,7 +400,7 @@ set(MODE_CPPSRC
 DeclareTargets(PLOR lora_rx)
 set(MODE_FLAGS "-O3")
 
-### LoRa TX (Meshtastic)
+### LoRa TX (MeshComm)
 set(MODE_FLAGS "-Os")
 set(MODE_CPPSRC
 	proc_lora_tx.cpp

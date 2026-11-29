@@ -19,7 +19,7 @@
 #include <functional>
 #include <cstdint>
 
-namespace meshtastic {
+namespace meshcomm {
 
 // Maximum hop limit per Meshtastic spec
 static constexpr uint8_t MAX_HOP_LIMIT = 7;
@@ -303,6 +303,6 @@ class MeshRouter {
     void write_header(uint8_t* buf, uint32_t to, uint32_t packet_id, uint8_t hop_limit, bool want_ack, uint8_t channel_hash) const;
 };
 
-}  // namespace meshtastic
+}  // namespace meshcomm
 
 #endif /* __MESH_ROUTER_H__ */

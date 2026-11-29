@@ -12,7 +12,7 @@
 #include "mesh_pki.hpp"
 #include <cstring>
 
-namespace meshtastic {
+namespace meshcomm {
 namespace pki {
 
 // ============================================================================
@@ -440,4 +440,4 @@ bool aes_ccm_decrypt(const uint8_t key[32], const uint8_t* nonce, size_t nonce_l
 }
 
 }  // namespace pki
-}  // namespace meshtastic
+}  // namespace meshcomm

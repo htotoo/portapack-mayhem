@@ -17,7 +17,7 @@
 #include <array>
 #include <string>
 
-namespace meshtastic {
+namespace meshcomm {
 
 // ---- LoRa PHY header (16 bytes, always unencrypted) ----------------------
 //
@@ -423,6 +423,6 @@ inline size_t decode_varint(const uint8_t* buf, size_t len, uint64_t& out) {
     return 0;
 }
 
-}  // namespace meshtastic
+}  // namespace meshcomm
 
 #endif /* __MESH_PROTOCOL_H__ */

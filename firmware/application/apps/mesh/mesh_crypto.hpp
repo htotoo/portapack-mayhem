@@ -26,7 +26,7 @@
 #include <cstring>
 #include <array>
 
-namespace meshtastic {
+namespace meshcomm {
 
 // Well-known default channel PSK (AES-128, "LongFast" channel).
 // Decoded from base64 "1PG7OiApB1nwvP+rz05pAQ==" (Meshtastic default).
@@ -67,6 +67,6 @@ class MeshCrypto {
     static uint32_t mix_column(uint32_t word);
 };
 
-}  // namespace meshtastic
+}  // namespace meshcomm
 
 #endif /* __MESH_CRYPTO_H__ */

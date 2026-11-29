@@ -9,7 +9,7 @@
 #include <cstring>
 #include <algorithm>
 
-namespace meshtastic {
+namespace meshcomm {
 
 void NodeDB::clear() {
     for (auto& n : nodes_) n = {};
@@ -212,4 +212,4 @@ size_t NodeDB::active_count() const {
     return n;
 }
 
-}  // namespace meshtastic
+}  // namespace meshcomm

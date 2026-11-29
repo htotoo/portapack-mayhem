@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace meshtastic {
+namespace meshcomm {
 
 void MeshRouter::set_local_node(uint32_t node_id, const uint8_t* psk, size_t psk_len) {
     local_node_id_ = node_id;
@@ -766,4 +766,4 @@ size_t MeshRouter::build_ack_tx(uint8_t* out_buf, size_t max_len, uint32_t dest,
     return PKT_HEADER_SIZE + data_len;
 }
 
-}  // namespace meshtastic
+}  // namespace meshcomm

@@ -61,10 +61,9 @@
 #include "analog_audio_app.hpp"
 #include "ble_rx_app.hpp"
 #include "ble_tx_app.hpp"
-#include "apps/ui_meshtastic.hpp"
+#include "apps/ui_meshcomm.hpp"
 #include "capture_app.hpp"
 #include "pocsag_app.hpp"
-#include "apps/ui_meshtastic.hpp"
 #if FLASH_TIER >= 1
 // These are for portarf
 #include "external/adsbrx/ui_adsb_rx.hpp"
@@ -113,7 +112,7 @@ const NavigationView::AppList NavigationView::appList = {
     {nullptr, "Settings", HOME, Color::cyan(), &bitmap_icon_setup, new ViewFactory<SettingsMenuView>()},
     /* RX ********************************************************************/
     {"audio", "Audio", RX, Color::green(), &bitmap_icon_speaker, new ViewFactory<AnalogAudioView>()},
-    {"meshtastic", "Mesh", TRX, Color::green(), &bitmap_icon_meshtastic, new ViewFactory<MeshtasticView>()},
+    {"meshcomm", "MeshComm", TRX, Color::green(), &bitmap_icon_meshcomm, new ViewFactory<MeshCommView>()},
 #if FLASH_TIER >= 1
 // {"adsbrx", "ADS-B", RX, Color::green(), &bitmap_icon_adsb, new ViewFactory<ui::external_app::adsbrx::ADSBRxView>()},
 //{"aprsrx", "APRS", RX, Color::green(), &bitmap_icon_aprs, new ViewFactory<ui::external_app::aprs_rx::APRSRXView>()},
@@ -155,6 +154,10 @@ const NavigationView::AppList NavigationView::appList = {
 
 bool NavigationView::StartAppByName(const char* name) {
     home(false);
+
+    // Keep existing launch commands working after the app rename.
+    if (strcmp(name, "meshtastic") == 0)
+        name = "meshcomm";
 
     for (const auto& app : appList) {
         if (app.id != nullptr && strcmp(app.id, name) == 0) {

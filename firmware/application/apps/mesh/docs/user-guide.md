@@ -1,4 +1,4 @@
-# Mesh — Meshtastic on PortaPack
+# MeshComm — a Meshtastic-compatible app for PortaPack
 
 *Draft of the wiki article for this app. Kept in the tree so it is reviewed with the
 code; the published copy lives on the project wiki.*

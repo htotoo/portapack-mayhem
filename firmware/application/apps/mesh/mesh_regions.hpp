@@ -14,7 +14,7 @@
 // Meshtastic regional frequency plans and LoRa modem presets.
 // Source: https://meshtastic.org/docs/overview/radio-settings
 
-namespace meshtastic {
+namespace meshcomm {
 
 struct LoRaPreset {
     const char* name;
@@ -88,14 +88,14 @@ static constexpr const char* PRESET_CHANNEL_NAMES[] = {
 
 // Our table order is not the wire enum. config.proto ModemPreset agrees with us for
 // LONG_FAST..SHORT_FAST (0..6) but puts LONG_MODERATE at 7, so SHORT_TURBO is 8.
-inline uint8_t meshtastic_modem_preset(uint8_t preset_idx) {
+inline uint8_t meshcomm_modem_preset(uint8_t preset_idx) {
     if (preset_idx == PRESET_SHORT_TURBO) return 8;
     if (preset_idx == PRESET_LONG_MODERATE) return 7;
     return preset_idx;
 }
 
 // config.proto RegionCode, indexed by our REGIONS[] order (0 = UNSET on overflow).
-inline uint8_t meshtastic_region_code(uint8_t region_idx) {
+inline uint8_t meshcomm_region_code(uint8_t region_idx) {
     static constexpr uint8_t CODES[] = {
         1,   // United States -> US
         3,   // EU 868        -> EU_868
@@ -197,6 +197,6 @@ inline uint64_t channel_frequency(uint8_t region_idx, uint8_t preset_idx, uint8_
 static constexpr uint8_t DEFAULT_REGION = 14;                // Unset
 static constexpr uint8_t DEFAULT_PRESET = PRESET_LONG_FAST;  // what most meshes run
 
-}  // namespace meshtastic
+}  // namespace meshcomm
 
 #endif /* __MESH_REGIONS_H__ */

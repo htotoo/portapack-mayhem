@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <cstddef>
 
-namespace meshtastic {
+namespace meshcomm {
 namespace pki {
 
 // SHA-256 of msg -> out[32].
@@ -37,6 +37,6 @@ void aes_ccm_encrypt(const uint8_t key[32], const uint8_t* nonce, size_t nonce_l
 bool aes_ccm_decrypt(const uint8_t key[32], const uint8_t* nonce, size_t nonce_len, const uint8_t* in, size_t len, const uint8_t tag[8], uint8_t* out);
 
 }  // namespace pki
-}  // namespace meshtastic
+}  // namespace meshcomm
 
 #endif
