@@ -370,21 +370,6 @@ set(MODE_CPPSRC
 DeclareTargets(PAFT afsktx)
 
 
-
-### BTLE RX
-
-set(MODE_CPPSRC
-	proc_btlerx.cpp
-)
-DeclareTargets(PBTR btlerx)
-
-### BTLE TX
-
-set(MODE_CPPSRC
-	proc_ble_tx.cpp
-)
-DeclareTargets(PBTT btletx)
-
 ### AM Audio
 
 set(MODE_CPPSRC
@@ -400,12 +385,6 @@ set(MODE_CPPSRC
 )
 DeclareTargets(PCAP capture)
 
-### Radiosonde
-
-set(MODE_CPPSRC
-	proc_sonde.cpp
-)
-DeclareTargets(PSON sonde)
 
 ### FSK RX
 
@@ -421,12 +400,6 @@ set(MODE_CPPSRC
 )
 DeclareTargets(PFSK fsktx)
 
-### Microphone transmit
-
-set(MODE_CPPSRC
-	proc_mictx.cpp
-)
-DeclareTargets(PMTX mic_tx)
 
 ### NFM Audio
 
@@ -442,20 +415,6 @@ set(MODE_CPPSRC
 )
 DeclareTargets(POOK ook)
 
-
-### POCSAG2 RX
-
-set(MODE_CPPSRC
-	proc_pocsag2.cpp
-)
-DeclareTargets(PPO2 pocsag2)
-
-### RDS
-
-set(MODE_CPPSRC
-	proc_rds.cpp
-)
-DeclareTargets(PRDS rds)
 
 ### Replay
 
@@ -482,19 +441,6 @@ set(MODE_CPPSRC
 )
 DeclareTargets(PWFM wfm_audio)
 
-### SubGhz Decoders
-
-set(MODE_CPPSRC
-	proc_subghzd.cpp
-)
-DeclareTargets(PSGD subghzd)
-
-
-### Weather Stations
-set(MODE_CPPSRC
-	proc_weather.cpp
-)
-DeclareTargets(PWTH weather)
 
 set(MODE_FLAGS "-Os")
 
@@ -525,23 +471,7 @@ set(MODE_CPPSRC
 DeclareTargets(PADR adsbrx)
 
 
-### ADS-B TX - t0 external
-set(MODE_CPPSRC
-	proc_adsbtx.cpp
-)
-DeclareTargets(PADT adsbtx)
 
-### APRS RX - t0 external
-set(MODE_CPPSRC
-	proc_aprsrx.cpp
-)
-DeclareTargets(PAPR aprsrx)
-
-### AIS - t 0 external
-set(MODE_CPPSRC
-	proc_ais.cpp
-)
-DeclareTargets(PAIS ais)
 
 ### Binary Timed stream TX
 
@@ -556,6 +486,128 @@ DeclareTargets(POSK bintstream)
 if(FLASH_TIER EQUAL 1)
 	set(add_to_firmware FALSE)
 endif()
+
+
+
+###### AFTER THIS LINE ALL LISTED BASEBANDS WILL BE EXTERNAL ON TIER 2, so it'll be external on all tiers
+if(FLASH_TIER GREATER_EQUAL 2)
+	set(add_to_firmware FALSE)
+endif()
+
+
+### Test
+
+set(MODE_CPPSRC
+	proc_test.cpp
+)
+DeclareTargets(PTST test)
+
+### Audio Beep
+
+set(MODE_CPPSRC
+	proc_audio_beep.cpp
+)
+DeclareTargets(PABP audio_beep)
+
+
+### Audio transmit
+
+set(MODE_CPPSRC
+	proc_audiotx.cpp
+)
+DeclareTargets(PATX audio_tx)
+
+### SD over USB
+
+set(MODE_INCDIR
+	${HACKRF_PATH}/firmware
+	${HACKRF_PATH}/firmware/common
+	${HACKRF_PATH}/firmware/libopencm3/include
+	${HACKRF_PATH}/firmware/hackrf_usb
+	sd_over_usb/
+)
+
+
+set(MODE_CPPSRC
+	sd_over_usb/proc_sd_over_usb.cpp
+
+	sd_over_usb/scsi.c
+	sd_over_usb/diskio.c
+	sd_over_usb/sd_over_usb.c
+	sd_over_usb/usb_descriptor.c
+	sd_over_usb/usb_api_transceiver.c
+	sd_over_usb/cpu_clock.c
+	sd_over_usb/pins.c
+
+	${HACKRF_PATH}/firmware/common/adc.c
+	${HACKRF_PATH}/firmware/common/selftest.c
+	${HACKRF_PATH}/firmware/common/usb.c
+	${HACKRF_PATH}/firmware/common/usb_queue.c
+	${HACKRF_PATH}/firmware/hackrf_usb/usb_device.c
+	${HACKRF_PATH}/firmware/hackrf_usb/usb_endpoint.c
+	${HACKRF_PATH}/firmware/common/usb_request.c
+	${HACKRF_PATH}/firmware/common/usb_standard_request.c
+	${HACKRF_PATH}/firmware/common/platform_detect.c
+	${HACKRF_PATH}/firmware/common/delay.c
+	${HACKRF_PATH}/firmware/common/platform_gpio.c
+	${HACKRF_PATH}/firmware/common/platform_scu.c
+	${HACKRF_PATH}/firmware/common/gpio_lpc.c
+	${HACKRF_PATH}/firmware/common/firmware_info.c
+	${HACKRF_PATH}/firmware/common/si5351c.c
+	${HACKRF_PATH}/firmware/common/i2c_bus.c
+	${HACKRF_PATH}/firmware/common/mixer.c
+	${HACKRF_PATH}/firmware/common/spi_bus.c
+	${HACKRF_PATH}/firmware/common/sgpio.c
+	${HACKRF_PATH}/firmware/common/rf_path.c
+	${HACKRF_PATH}/firmware/common/i2c_lpc.c
+	${HACKRF_PATH}/firmware/common/spi_ssp.c
+	${HACKRF_PATH}/firmware/common/rffc5071_spi.c
+	${HACKRF_PATH}/firmware/common/rffc5071.c
+	${HACKRF_PATH}/firmware/common/gpdma.c
+	${HACKRF_PATH}/firmware/common/clock_gen.c
+	${HACKRF_PATH}/firmware/common/cpld_jtag.c
+	${HACKRF_PATH}/firmware/common/leds.c
+	${HACKRF_PATH}/firmware/common/power.c
+	${HACKRF_PATH}/firmware/common/clock_io.c
+	${HACKRF_PATH}/firmware/common/rom_iap.c
+	${HACKRF_PATH}/firmware/common/w25q80bv.c
+	${HACKRF_PATH}/firmware/common/w25q80bv_target.c
+	
+
+	${HACKRF_PATH}/firmware/libopencm3/lib/cm3/nvic.c
+	${HACKRF_PATH}/firmware/libopencm3/lib/cm3/sync.c
+	${HACKRF_PATH}/firmware/libopencm3/lib/lpc43xx/scu.c
+	${HACKRF_PATH}/firmware/libopencm3/lib/lpc43xx/timer.c
+	${HACKRF_PATH}/firmware/libopencm3/lib/lpc43xx/i2c.c
+)
+DeclareTargets(PUSB sd_over_usb)
+
+
+set(add_to_firmware FALSE)
+#THESE ARE REMOVED FROM THE EXTRA!!!
+
+### WMBUS Rx
+
+set(MODE_CPPSRC
+	proc_wmbus.cpp
+)
+DeclareTargets(PWMB wmbus_rx)
+
+### VDL2 Rx
+
+set(MODE_CPPSRC
+	proc_vdl2.cpp
+	vdl2_decoder.cpp
+)
+DeclareTargets(PVDL vdl2_rx)
+
+### Sub-GHz chat Rx
+
+set(MODE_CPPSRC
+	proc_subghz_chat.cpp
+	cc1101_decoder.cpp
+)
+DeclareTargets(PCHT subghz_chat)
 
 
 
@@ -576,47 +628,23 @@ DeclareTargets(PPVW protoview)
 
 
 
-###### AFTER THIS LINE ALL LISTED BASEBANDS WILL BE EXTERNAL ON TIER 2, so it'll be external on all tiers
-if(FLASH_TIER GREATER_EQUAL 2)
-	set(add_to_firmware FALSE)
-endif()
-
-
-### VOR TX
-
+### ADS-B TX - t0 external
 set(MODE_CPPSRC
-	proc_vor_tx.cpp
+	proc_adsbtx.cpp
 )
-DeclareTargets(PVTX vor_tx)
+DeclareTargets(PADT adsbtx)
 
-### VOR RX
-
+### APRS RX - t0 external
 set(MODE_CPPSRC
-	proc_vor_rx.cpp
+	proc_aprsrx.cpp
 )
-DeclareTargets(PVRX vor_rx)
+DeclareTargets(PAPR aprsrx)
 
-### FLEX RX
-
+### AIS - t 0 external
 set(MODE_CPPSRC
-	proc_flex.cpp
+	proc_ais.cpp
 )
-DeclareTargets(PFLX flex)
-
-### ACARS RX
-
-set(MODE_CPPSRC
-	proc_acars.cpp
-)
-DeclareTargets(PACA acars)
-
-
-### AFSK RX
-
-set(MODE_CPPSRC
-	proc_afskrx.cpp
-)
-DeclareTargets(PAFR afskrx)
+DeclareTargets(PAIS ais)
 
 ### EPIRB
 
@@ -670,76 +698,20 @@ set(MODE_CPPSRC
 )
 DeclareTargets(PSPT spectrum_painter)
 
-### Test
+### SubGhz Decoders
 
 set(MODE_CPPSRC
-	proc_test.cpp
+	proc_subghzd.cpp
 )
-DeclareTargets(PTST test)
+DeclareTargets(PSGD subghzd)
 
-### Audio Beep
 
+### Weather Stations
 set(MODE_CPPSRC
-	proc_audio_beep.cpp
+	proc_weather.cpp
 )
-DeclareTargets(PABP audio_beep)
+DeclareTargets(PWTH weather)
 
-
-
-
-### SSTV TX
-
-set(MODE_CPPSRC
-	proc_sstvtx.cpp
-)
-DeclareTargets(PSTX sstvtx)
-
-### SSTV RX
-
-set(MODE_CPPSRC
-	proc_sstvrx.cpp
-)
-DeclareTargets(PSRX sstvrx)
-
-### TPMS
-
-set(MODE_CPPSRC
-	proc_tpms.cpp
-)
-DeclareTargets(PTPM tpms)
-
-
-
-
-### Signal generator
-
-set(MODE_CPPSRC
-	proc_siggen.cpp
-)
-DeclareTargets(PSIG siggen)
-
-
-### WeFax Rx
-
-set(MODE_CPPSRC
-	proc_wefaxrx.cpp
-)
-DeclareTargets(PWFX wefaxrx)
-
-
-### NoaaApt Rx
-
-set(MODE_CPPSRC
-	proc_noaaapt_rx.cpp
-)
-DeclareTargets(PNOA noaaapt_rx)
-
-### Audio transmit
-
-set(MODE_CPPSRC
-	proc_audiotx.cpp
-)
-DeclareTargets(PATX audio_tx)
 
 ### SubCar Decoders
 
@@ -871,94 +843,140 @@ set(MODE_CPPSRC
 )
 DeclareTargets(PHRS horus_rx)
 
-### SD over USB
 
-set(MODE_INCDIR
-	${HACKRF_PATH}/firmware
-	${HACKRF_PATH}/firmware/common
-	${HACKRF_PATH}/firmware/libopencm3/include
-	${HACKRF_PATH}/firmware/hackrf_usb
-	sd_over_usb/
-)
 
-### WMBUS Rx
+
+
+### SSTV TX
 
 set(MODE_CPPSRC
-	proc_wmbus.cpp
+	proc_sstvtx.cpp
 )
-DeclareTargets(PWMB wmbus_rx)
+DeclareTargets(PSTX sstvtx)
 
-### VDL2 Rx
+### SSTV RX
 
 set(MODE_CPPSRC
-	proc_vdl2.cpp
-	vdl2_decoder.cpp
+	proc_sstvrx.cpp
 )
-DeclareTargets(PVDL vdl2_rx)
+DeclareTargets(PSRX sstvrx)
 
-### Sub-GHz chat Rx
+### TPMS
 
 set(MODE_CPPSRC
-	proc_subghz_chat.cpp
-	cc1101_decoder.cpp
+	proc_tpms.cpp
 )
-DeclareTargets(PCHT subghz_chat)
+DeclareTargets(PTPM tpms)
 
+
+
+
+### Signal generator
 
 set(MODE_CPPSRC
-	sd_over_usb/proc_sd_over_usb.cpp
-
-	sd_over_usb/scsi.c
-	sd_over_usb/diskio.c
-	sd_over_usb/sd_over_usb.c
-	sd_over_usb/usb_descriptor.c
-	sd_over_usb/usb_api_transceiver.c
-	sd_over_usb/cpu_clock.c
-	sd_over_usb/pins.c
-
-	${HACKRF_PATH}/firmware/common/adc.c
-	${HACKRF_PATH}/firmware/common/selftest.c
-	${HACKRF_PATH}/firmware/common/usb.c
-	${HACKRF_PATH}/firmware/common/usb_queue.c
-	${HACKRF_PATH}/firmware/hackrf_usb/usb_device.c
-	${HACKRF_PATH}/firmware/hackrf_usb/usb_endpoint.c
-	${HACKRF_PATH}/firmware/common/usb_request.c
-	${HACKRF_PATH}/firmware/common/usb_standard_request.c
-	${HACKRF_PATH}/firmware/common/platform_detect.c
-	${HACKRF_PATH}/firmware/common/delay.c
-	${HACKRF_PATH}/firmware/common/platform_gpio.c
-	${HACKRF_PATH}/firmware/common/platform_scu.c
-	${HACKRF_PATH}/firmware/common/gpio_lpc.c
-	${HACKRF_PATH}/firmware/common/firmware_info.c
-	${HACKRF_PATH}/firmware/common/si5351c.c
-	${HACKRF_PATH}/firmware/common/i2c_bus.c
-	${HACKRF_PATH}/firmware/common/mixer.c
-	${HACKRF_PATH}/firmware/common/spi_bus.c
-	${HACKRF_PATH}/firmware/common/sgpio.c
-	${HACKRF_PATH}/firmware/common/rf_path.c
-	${HACKRF_PATH}/firmware/common/i2c_lpc.c
-	${HACKRF_PATH}/firmware/common/spi_ssp.c
-	${HACKRF_PATH}/firmware/common/rffc5071_spi.c
-	${HACKRF_PATH}/firmware/common/rffc5071.c
-	${HACKRF_PATH}/firmware/common/gpdma.c
-	${HACKRF_PATH}/firmware/common/clock_gen.c
-	${HACKRF_PATH}/firmware/common/cpld_jtag.c
-	${HACKRF_PATH}/firmware/common/leds.c
-	${HACKRF_PATH}/firmware/common/power.c
-	${HACKRF_PATH}/firmware/common/clock_io.c
-	${HACKRF_PATH}/firmware/common/rom_iap.c
-	${HACKRF_PATH}/firmware/common/w25q80bv.c
-	${HACKRF_PATH}/firmware/common/w25q80bv_target.c
-	
-
-	${HACKRF_PATH}/firmware/libopencm3/lib/cm3/nvic.c
-	${HACKRF_PATH}/firmware/libopencm3/lib/cm3/sync.c
-	${HACKRF_PATH}/firmware/libopencm3/lib/lpc43xx/scu.c
-	${HACKRF_PATH}/firmware/libopencm3/lib/lpc43xx/timer.c
-	${HACKRF_PATH}/firmware/libopencm3/lib/lpc43xx/i2c.c
+	proc_siggen.cpp
 )
-DeclareTargets(PUSB sd_over_usb)
+DeclareTargets(PSIG siggen)
 
+
+### WeFax Rx
+
+set(MODE_CPPSRC
+	proc_wefaxrx.cpp
+)
+DeclareTargets(PWFX wefaxrx)
+
+
+### NoaaApt Rx
+
+set(MODE_CPPSRC
+	proc_noaaapt_rx.cpp
+)
+DeclareTargets(PNOA noaaapt_rx)
+
+
+
+
+### BTLE RX
+
+set(MODE_CPPSRC
+	proc_btlerx.cpp
+)
+DeclareTargets(PBTR btlerx)
+
+### BTLE TX
+
+set(MODE_CPPSRC
+	proc_ble_tx.cpp
+)
+DeclareTargets(PBTT btletx)
+
+### VOR TX
+
+set(MODE_CPPSRC
+	proc_vor_tx.cpp
+)
+DeclareTargets(PVTX vor_tx)
+
+### VOR RX
+
+set(MODE_CPPSRC
+	proc_vor_rx.cpp
+)
+DeclareTargets(PVRX vor_rx)
+
+### FLEX RX
+
+set(MODE_CPPSRC
+	proc_flex.cpp
+)
+DeclareTargets(PFLX flex)
+
+### ACARS RX
+
+set(MODE_CPPSRC
+	proc_acars.cpp
+)
+DeclareTargets(PACA acars)
+
+
+### AFSK RX
+
+set(MODE_CPPSRC
+	proc_afskrx.cpp
+)
+DeclareTargets(PAFR afskrx)
+
+
+### POCSAG2 RX
+
+set(MODE_CPPSRC
+	proc_pocsag2.cpp
+)
+DeclareTargets(PPO2 pocsag2)
+
+### RDS
+
+set(MODE_CPPSRC
+	proc_rds.cpp
+)
+DeclareTargets(PRDS rds)
+
+
+### Radiosonde
+
+set(MODE_CPPSRC
+	proc_sonde.cpp
+)
+DeclareTargets(PSON sonde)
+
+
+### Microphone transmit
+
+set(MODE_CPPSRC
+	proc_mictx.cpp
+)
+DeclareTargets(PMTX mic_tx)
 
 ### HackRF "factory" firmware
 
