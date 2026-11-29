@@ -961,6 +961,17 @@ set(MODE_CPPSRC
 )
 DeclareTargets(PMTX mic_tx)
 
+### LoRa RX (MeshCore)
+
+set(MODE_CPPSRC
+	proc_loramc.cpp
+)
+# Shares the 40k m4_code region with its external app. -O2 (not -Os): the decoder needs the
+# CPU headroom once the waterfall spectrum runs too (still fits, ~4 KB to spare).
+set(MODE_FLAGS "-O2 -fcx-limited-range")
+DeclareTargets(PLRM loramc_rx)
+set(MODE_FLAGS "-O3")
+
 
 set(add_to_firmware TRUE)
 set(MODE_INCDIR

@@ -127,6 +127,7 @@ MEMORY
     ram_external_app_vdl2_rx               (rwx) : org = 0xAE160000, len = 32k
     ram_external_app_horus_rx              (rwx) : org = 0xAE170000, len = 32k
     ram_external_app_dmr_voice             (rwx) : org = 0xAE180000, len = 32k
+    ram_external_app_loramc_rx             (rwx) : org = 0xAE190000, len = 32k
 }
 
 SECTIONS
@@ -755,4 +756,10 @@ SECTIONS
         */external/dmr_voice/*(*ui*external_app*dmr_voice*);
     } > ram_external_app_dmr_voice
     ASSERT(SIZEOF(.external_app_dmr_voice) <= 4096, "DMR Voice UI overlaps M4 RX snapshot")
+
+    .external_app_loramc_rx : ALIGN(4) SUBALIGN(4)
+    {
+        KEEP(*(.external_app.app_loramc_rx.application_information));
+        */external/loramc_rx/*(*ui*external_app*loramc_rx*);
+    } > ram_external_app_loramc_rx
 }

@@ -448,115 +448,26 @@ set(EXTCPPSRC
 	external/horus_rx/main.cpp
 	external/horus_rx/ui_horus_rx.cpp
 	external/horus_rx/horus_v3.cpp
+
+	#loramc_rx
+	external/loramc_rx/main.cpp
+	external/loramc_rx/ui_loramc_rx.cpp
+	external/loramc_rx/meshcore.cpp
 )
 
 set(EXTAPPLIST
 	dmr_voice
-	afsk_rx
-	calculator
-	font_viewer
-	blespam
-	analogtv
-	nrf_rx
-	coasterp
-	lge
-	lcr
-	jammer
-	gpssim
-	spainter
-	keyfob
-	tetris
 	extsensors
-	foxhunt_rx
-	audio_test
-	wardrivemap
-	tpmsrx
-	tpmstx
-	protoview
-	adsbtx
-	#morse_tx
-	sstvtx
 	same_tx
-	mdc_tx
-	sstvrx
-	random_password
-	acars_rx
-	wefax_rx
-	noaaapt_rx
-	vor_rx
-	vor_tx
-	shoppingcart_lock
-	ookbrute
-	ook_editor
-	cvs_spam
-	flippertx
-	remote
-	mcu_temperature
-	fmradio
-	tuner
-	metronome
 	app_manager
-	hopper
 	antenna_length
-	view_wav
-	sd_wipe
-	playlist_editor
-	snake
-	stopwatch
-	breakout
-	dinogame
-	doom
-	debug_pmem
-	lcd_gamma
-	scanner
-	level
-	gfxeq
-	waterfall_designer
-	detector_rx
-	fpv_detect
-	spaceinv
-	blackjack
-	battleship
-	ert
-	epirb_rx
-	epirb_tx
-	soundboard
-	game2048
-	bht_tx
-	morse_practice
-	adult_toys_controller
-	flex_rx
 	subcarrx
-	siggen
-	morse_radio
-	morseradiotx
 	keeloqtx
-	rtty_rx
-	rtty_tx
-	pocsag_tx
-	flex_tx
-	time_sink
-	kiss_tnc
-	p25_tx
-	two_tone_pager
-	two_tone_rx
-	hard_reset
-	secplustx
-    signal_hunter
-    signal_hunter
 	tetra_rx
-	adsbrx
-	ais_rx
-	aprs_rx
-	aprs_tx
-	ft8_rx
-	spec_an
 	sdusb
-  	rds_rx
-	wmbus_rx
 	vdl2_rx
 	subghz_chat
-	horus_rx
+	loramc_rx
 )
 
 

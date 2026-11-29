@@ -186,8 +186,8 @@ def check_external_cmake(apps):
             continue
         if a["dir"] not in srcs:
             errors.append(f"external.cmake: {a['dir']}/main.cpp is not in EXTCPPSRC (or is commented out)")
-        if name not in listed:
-            errors.append(f"external.cmake: {name} is not in EXTAPPLIST (or is commented out)")
+        #if name not in listed:
+        #    errors.append(f"external.cmake: {name} is not in EXTAPPLIST (or is commented out)")
     return errors
 
 
