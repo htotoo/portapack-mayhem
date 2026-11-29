@@ -15,7 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace ui::external_app::lora_rx {
+namespace ui::external_app::app_loramc_rx {
 
 struct Channel {
     char name[17];
@@ -31,6 +31,6 @@ void channel_set_key(Channel& ch);                      // computes ch.hash from
 // line1 = packet kind / channel, line2 = message text (or empty). Returns true if decrypted.
 bool meshcore_decode(const uint8_t* pkt, int len, const Channel* chans, int nchans, char* line1, int size1, char* line2, int size2);
 
-}  // namespace ui::external_app::lora_rx
+}  // namespace ui::external_app::app_loramc_rx
 
 #endif

@@ -25,7 +25,7 @@
 
 #include "meshcore.hpp"
 
-namespace ui::external_app::lora_rx {
+namespace ui::external_app::app_loramc_rx {
 
 // Received messages, newest first: a metadata line in the small font, then the wrapped text.
 class MessageList : public Widget {
@@ -58,12 +58,12 @@ class MessageList : public Widget {
     int newest_{-1};
 };
 
-class LoraRxView : public View {
+class LoraMCRxView : public View {
    public:
-    LoraRxView(NavigationView& nav);
-    ~LoraRxView();
-    LoraRxView(const LoraRxView&) = delete;
-    LoraRxView& operator=(const LoraRxView&) = delete;
+    LoraMCRxView(NavigationView& nav);
+    ~LoraMCRxView();
+    LoraMCRxView(const LoraMCRxView&) = delete;
+    LoraMCRxView& operator=(const LoraMCRxView&) = delete;
 
     void focus() override;
     void set_parent_rect(const Rect new_parent_rect) override;
@@ -137,6 +137,6 @@ class LoraRxView : public View {
         }};
 };
 
-}  // namespace ui::external_app::lora_rx
+}  // namespace ui::external_app::app_loramc_rx
 
 #endif

@@ -21,7 +21,7 @@
 
 #include <cstring>
 
-namespace ui::external_app::lora_rx {
+namespace ui::external_app::app_loramc_rx {
 
 // ---------------------------------------------------------------- SHA-256
 namespace {
@@ -296,4 +296,4 @@ bool meshcore_decode(const uint8_t* pkt, int len, const Channel* chans, int ncha
     return false;
 }
 
-}  // namespace ui::external_app::lora_rx
+}  // namespace ui::external_app::app_loramc_rx

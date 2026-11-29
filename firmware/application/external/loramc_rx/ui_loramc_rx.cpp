@@ -15,7 +15,7 @@
 // Keep everything inside this app's namespace (no constprop clones in the firmware image).
 #pragma GCC optimize("no-ipa-cp")
 
-#include "ui_lora_rx.hpp"
+#include "ui_loramc_rx.hpp"
 
 #include "baseband_api.hpp"
 #include "file.hpp"
@@ -29,7 +29,7 @@
 
 using namespace portapack;
 
-namespace ui::external_app::lora_rx {
+namespace ui::external_app::app_loramc_rx {
 
 namespace {
 constexpr uint32_t default_freq = 869618000;  // MeshCore EU/UK narrow
@@ -69,9 +69,9 @@ int hexval(char c) {
 }
 }  // namespace
 
-LoraRxView::LoraRxView(NavigationView& nav)
+LoraMCRxView::LoraMCRxView(NavigationView& nav)
     : nav_{nav} {
-    baseband::run_image(portapack::spi_flash::image_tag_t{'P', 'L', 'R', 'A'});
+    baseband::run_image(portapack::spi_flash::image_tag_t{'P', 'L', 'R', 'M'});
 
     add_children({&labels, &field_lna, &field_vga, &field_rf_amp, &rssi,
                   &field_frequency, &field_agc, &text_status, &messages});
@@ -106,7 +106,7 @@ LoraRxView::LoraRxView(NavigationView& nav)
     update_status();
 }
 
-LoraRxView::~LoraRxView() {
+LoraMCRxView::~LoraMCRxView() {
     if (waterfall) {
         remove_child(waterfall);
         Widget* w = waterfall;
@@ -116,23 +116,23 @@ LoraRxView::~LoraRxView() {
     baseband::shutdown();
 }
 
-void LoraRxView::layout(Rect r) {
+void LoraMCRxView::layout(Rect r) {
     const int top = UI_POS_Y(3);
     const int wf_h = r.height() / 4;
     messages.set_parent_rect({0, top, r.width(), r.height() - wf_h - top});
     if (waterfall) waterfall->set_parent_rect({0, r.height() - wf_h, r.width(), wf_h});
 }
 
-void LoraRxView::set_parent_rect(const Rect new_parent_rect) {
+void LoraMCRxView::set_parent_rect(const Rect new_parent_rect) {
     View::set_parent_rect(new_parent_rect);
     layout(new_parent_rect);
 }
 
-void LoraRxView::focus() {
+void LoraMCRxView::focus() {
     field_frequency.focus();
 }
 
-void LoraRxView::load_channels() {
+void LoraMCRxView::load_channels() {
     memcpy(channels[0].key, public_key, 16);
     strcpy(channels[0].name, "Public");
     channel_set_key(channels[0]);
@@ -185,7 +185,7 @@ void LoraRxView::load_channels() {
     }
 }
 
-void LoraRxView::update_status() {
+void LoraMCRxView::update_status() {
     Buf<48> b;
     b.str("Packets ").num(count_all).str(" ok ").num(count_ok);
     b.str(agc_on ? "  AGC " : "  Gain ").num(field_lna.value() + field_vga.value()).str("dB");
@@ -193,7 +193,7 @@ void LoraRxView::update_status() {
     text_status.set(std::string_view{b.s, (size_t)b.n});
 }
 
-void LoraRxView::apply_gain() {
+void LoraMCRxView::apply_gain() {
     // total gain T = LNA + VGA: VGA goes down first (30 -> 14 dB), then LNA (32 -> 0, 8 dB steps)
     int t = gain_db();
     int lna = t - 14 > 0 ? (t - 14) / 8 * 8 : 0;
@@ -205,7 +205,7 @@ void LoraRxView::apply_gain() {
     field_vga.set_value(vga & ~1);
 }
 
-void LoraRxView::on_level(const LoraLevelMessage& m) {
+void LoraMCRxView::on_level(const LoraLevelMessage& m) {
     if (m.overruns != overruns) {
         overruns = m.overruns;
         update_status();
@@ -254,7 +254,7 @@ void LoraRxView::on_level(const LoraLevelMessage& m) {
     }
 }
 
-void LoraRxView::restore_gain() {
+void LoraMCRxView::restore_gain() {
     if (gain_before_packet < 0) return;
     gain_idx = gain_before_packet;
     gain_before_packet = -1;
@@ -265,7 +265,7 @@ void LoraRxView::restore_gain() {
 
 // Three steps that never share the stack: the M0 stack is small, decryption needs ~800 bytes
 // and the log file (FatFS object with its sector buffer) ~600.
-void LoraRxView::on_packet(const LoraPacketMessage& m) {
+void LoraMCRxView::on_packet(const LoraPacketMessage& m) {
     const bool crc_ok = m.has_crc && m.crc_ok;
     if (agc_on) restore_gain();  // the packet that lowered the gain is over
     count_all++;
@@ -293,13 +293,13 @@ void LoraRxView::on_packet(const LoraPacketMessage& m) {
     log_packet(m);
 }
 
-void LoraRxView::show_packet() {
+void LoraMCRxView::show_packet() {
     rtc::RTC now;
     rtc_time::now(now);
     messages.add(to_string_datetime(now, HMS).c_str(), snr_, snr_db_, kind_, title_, text_);
 }
 
-void LoraRxView::log_packet(const LoraPacketMessage& m) {
+void LoraMCRxView::log_packet(const LoraPacketMessage& m) {
     // date, CRC, SNR, CFO, gain, decoded text, then the raw packet in hex
     rtc::RTC now;
     rtc_time::now(now);
@@ -429,4 +429,4 @@ void MessageList::getWidgetName(std::string& result) {
     result = "MessageList";
 }
 
-}  // namespace ui::external_app::lora_rx
+}  // namespace ui::external_app::app_loramc_rx

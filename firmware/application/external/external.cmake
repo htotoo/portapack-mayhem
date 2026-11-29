@@ -443,9 +443,9 @@ set(EXTCPPSRC
 	external/subghz_chat/chat_crypto.cpp
 
 	#lora_rx
-	external/lora_rx/main.cpp
-	external/lora_rx/ui_lora_rx.cpp
-	external/lora_rx/meshcore.cpp
+	external/loramc_rx/main.cpp
+	external/loramc_rx/ui_loramc_rx.cpp
+	external/loramc_rx/meshcore.cpp
 )
 
 set(EXTAPPLIST
@@ -553,6 +553,6 @@ set(EXTAPPLIST
 	wmbus_rx
 	vdl2_rx
 	subghz_chat
-	lora_rx
+	loramc_rx
 )
 

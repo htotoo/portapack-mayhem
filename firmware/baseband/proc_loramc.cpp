@@ -12,7 +12,7 @@
  * any later version.
  */
 
-#include "proc_lora.hpp"
+#include "proc_loramc.hpp"
 #include "portapack_shared_memory.hpp"
 #include "event_m4.hpp"
 

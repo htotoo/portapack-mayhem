@@ -125,7 +125,7 @@ MEMORY
     ram_external_app_lcd_gamma             (rwx) : org = 0xAE140000, len = 32k
     ram_external_app_subghz_chat           (rwx) : org = 0xAE150000, len = 32k
     ram_external_app_vdl2_rx               (rwx) : org = 0xAE160000, len = 32k
-    ram_external_app_lora_rx               (rwx) : org = 0xAE170000, len = 32k
+    ram_external_app_loramc_rx             (rwx) : org = 0xAE170000, len = 32k
 }
 
 SECTIONS
@@ -742,9 +742,9 @@ SECTIONS
         */external/vdl2_rx/*(*ui*external_app*vdl2_rx*);
     } > ram_external_app_vdl2_rx
 
-    .external_app_lora_rx : ALIGN(4) SUBALIGN(4)
+    .external_app_loramc_rx : ALIGN(4) SUBALIGN(4)
     {
-        KEEP(*(.external_app.app_lora_rx.application_information));
-        */external/lora_rx/*(*ui*external_app*lora_rx*);
-    } > ram_external_app_lora_rx
+        KEEP(*(.external_app.app_loramc_rx.application_information));
+        */external/loramc_rx/*(*ui*external_app*loramc_rx*);
+    } > ram_external_app_loramc_rx
 }
