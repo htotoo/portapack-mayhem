@@ -20,14 +20,19 @@
  * Boston, MA 02110-1301, USA.
  */
 
+#include "ch.h"
 #include "baseband_api.hpp"
 #include "core_control.hpp"
 #include "hal.h"
 #include "lpc43xx_cpp.hpp"
 #include "lz4.h"
 #include "message.hpp"
+#include "file.hpp"
 
 #include <cstring>
+#include <new>
+#include <memory>
+#include <string>
 
 using namespace lpc43xx;
 using namespace portapack;

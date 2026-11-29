@@ -386,6 +386,29 @@ set(MODE_CPPSRC
 DeclareTargets(PAMA am_audio)
 
 
+### LoRa RX (Meshtastic)
+
+
+set(MODE_FLAGS "-Os")
+set(MODE_CPPSRC
+	proc_lora.cpp
+)
+# These two stay in the SPI flash on purpose. lora_rx is the largest baseband in the
+# firmware (~28 KB), and loading a baseband from the SD card means holding the whole
+# compressed image in the M0 heap - which is 43 KB in total and already mostly spoken
+# for by the app itself. Small basebands load from the card fine; this one cannot.
+DeclareTargets(PLOR lora_rx)
+set(MODE_FLAGS "-O3")
+
+### LoRa TX (Meshtastic)
+set(MODE_FLAGS "-Os")
+set(MODE_CPPSRC
+	proc_lora_tx.cpp
+)
+DeclareTargets(PLOT lora_tx)
+set(MODE_FLAGS "-O3")
+
+
 ### Capture
 
 set(MODE_CPPSRC
@@ -911,11 +934,16 @@ set(MODE_CPPSRC
 DeclareTargets(PPO2 pocsag2)
 
 ### RDS
-
 set(MODE_CPPSRC
 	proc_rds.cpp
 )
 DeclareTargets(PRDS rds)
+
+### WMBus
+set(MODE_CPPSRC
+	proc_wmbus.cpp
+)
+DeclareTargets(PWMB wmbus_rx)
 
 
 ### Radiosonde
@@ -932,6 +960,69 @@ set(MODE_CPPSRC
 	proc_mictx.cpp
 )
 DeclareTargets(PMTX mic_tx)
+
+
+set(add_to_firmware TRUE)
+set(MODE_INCDIR
+	${HACKRF_PATH}/firmware
+	${HACKRF_PATH}/firmware/common
+	${HACKRF_PATH}/firmware/hackrf_usb
+	${HACKRF_PATH}/firmware/libopencm3/include
+	sd_over_usb
+)
+set(MODE_CPPSRC
+	sd_over_usb/proc_sd_over_usb.cpp
+
+	sd_over_usb/scsi.c
+	sd_over_usb/diskio.c
+	sd_over_usb/sd_over_usb.c
+	sd_over_usb/usb_descriptor.c
+	sd_over_usb/usb_api_transceiver.c
+	sd_over_usb/cpu_clock.c
+	sd_over_usb/pins.c
+
+	${HACKRF_PATH}/firmware/common/adc.c
+	${HACKRF_PATH}/firmware/common/selftest.c
+	${HACKRF_PATH}/firmware/common/usb.c
+	${HACKRF_PATH}/firmware/common/usb_queue.c
+	${HACKRF_PATH}/firmware/hackrf_usb/usb_device.c
+	${HACKRF_PATH}/firmware/hackrf_usb/usb_endpoint.c
+	${HACKRF_PATH}/firmware/common/usb_request.c
+	${HACKRF_PATH}/firmware/common/usb_standard_request.c
+	${HACKRF_PATH}/firmware/common/platform_detect.c
+	${HACKRF_PATH}/firmware/common/delay.c
+	${HACKRF_PATH}/firmware/common/platform_gpio.c
+	${HACKRF_PATH}/firmware/common/platform_scu.c
+	${HACKRF_PATH}/firmware/common/gpio_lpc.c
+	${HACKRF_PATH}/firmware/common/firmware_info.c
+	${HACKRF_PATH}/firmware/common/si5351c.c
+	${HACKRF_PATH}/firmware/common/i2c_bus.c
+	${HACKRF_PATH}/firmware/common/mixer.c
+	${HACKRF_PATH}/firmware/common/spi_bus.c
+	${HACKRF_PATH}/firmware/common/sgpio.c
+	${HACKRF_PATH}/firmware/common/rf_path.c
+	${HACKRF_PATH}/firmware/common/i2c_lpc.c
+	${HACKRF_PATH}/firmware/common/spi_ssp.c
+	${HACKRF_PATH}/firmware/common/rffc5071_spi.c
+	${HACKRF_PATH}/firmware/common/rffc5071.c
+	${HACKRF_PATH}/firmware/common/gpdma.c
+	${HACKRF_PATH}/firmware/common/clock_gen.c
+	${HACKRF_PATH}/firmware/common/cpld_jtag.c
+	${HACKRF_PATH}/firmware/common/leds.c
+	${HACKRF_PATH}/firmware/common/power.c
+	${HACKRF_PATH}/firmware/common/clock_io.c
+	${HACKRF_PATH}/firmware/common/rom_iap.c
+	${HACKRF_PATH}/firmware/common/w25q80bv.c
+	${HACKRF_PATH}/firmware/common/w25q80bv_target.c
+	
+
+	${HACKRF_PATH}/firmware/libopencm3/lib/cm3/nvic.c
+	${HACKRF_PATH}/firmware/libopencm3/lib/cm3/sync.c
+	${HACKRF_PATH}/firmware/libopencm3/lib/lpc43xx/scu.c
+	${HACKRF_PATH}/firmware/libopencm3/lib/lpc43xx/timer.c
+	${HACKRF_PATH}/firmware/libopencm3/lib/lpc43xx/i2c.c
+)
+DeclareTargets(PUSB sd_over_usb)
 
 ### HackRF "factory" firmware
 
