@@ -225,7 +225,7 @@ def run():
         # worker 7: run flash cmd with hackrf_spiflash util
         print("\nflash...")
         process = subprocess.Popen(
-            ["hackrf_spiflash", "-w", "./firmware/portapack-mayhem-firmware.bin"],
+            ["hackrf_spiflash", "-w", "./firmware/pp_extra-mayhem-firmware.bin"],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             universal_newlines=True

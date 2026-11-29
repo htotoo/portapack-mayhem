@@ -492,8 +492,8 @@ mbt_build() {
         return 1
     fi
     mbt_log "build complete. Outputs are in $build_dir."
-    mbt_log "The bare binary (for the hackrf_spiflash host tool), excluding external apps, is located at $build_dir/firmware/portapack-mayhem-firmware.bin"
-    mbt_log "The full tar.gz package (for MayhemHub and the Flash Utility OTA app), including external apps and the firmware file, is located at $build_dir/firmware/portapack-mayhem_OCI.ppfw.tar"
+    mbt_log "The bare binary (for the hackrf_spiflash host tool), excluding external apps, is located at $build_dir/firmware/pp_extra-mayhem-firmware.bin"
+    mbt_log "The full tar.gz package (for MayhemHub and the Flash Utility OTA app), including external apps and the firmware file, is located at $build_dir/firmware/pp_extra-mayhem_OCI.ppfw.tar"
     mbt_log "If you have the dev's SD card switcher hardware, the fast flash script is at $build_dir/flash.py"
     # have to hard code the name here cuz it's too expensive to read cmake for just a file name.
 }
