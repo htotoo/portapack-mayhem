@@ -182,8 +182,8 @@ class Message {
         WMBusPacketMessageID = 123,
         VDL2Frame = 124,
         SubGhzChatPacket = 125,
-        LoraPacket = 126,
-        LoraLevel = 127,
+        LoraMCPacket = 126,
+        LoraMCLevel = 127,
         MAX
     };
 
@@ -2165,9 +2165,9 @@ struct SubGhzChatPacketMessage : public Message {
     uint8_t data[MAX_LENGTH]{};
 };
 
-struct LoraPacketMessage : public Message {
-    constexpr LoraPacketMessage()
-        : Message{ID::LoraPacket} {}
+struct LoraMCPacketMessage : public Message {
+    constexpr LoraMCPacketMessage()
+        : Message{ID::LoraMCPacket} {}
 
     uint8_t length{0};  // payload bytes
     uint8_t sf{0};
@@ -2180,9 +2180,9 @@ struct LoraPacketMessage : public Message {
 };
 
 // Raw ADC level for the receiver AGC, plus decoder counters (wrap at 256).
-struct LoraLevelMessage : public Message {
-    constexpr LoraLevelMessage()
-        : Message{ID::LoraLevel} {}
+struct LoraMCLevelMessage : public Message {
+    constexpr LoraMCLevelMessage()
+        : Message{ID::LoraMCLevel} {}
 
     uint8_t peak{0};     // max |I|,|Q| of the c8 samples (0..128)
     uint8_t clipped{0};  // samples at full scale since the last report

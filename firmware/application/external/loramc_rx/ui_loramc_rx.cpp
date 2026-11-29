@@ -205,7 +205,7 @@ void LoraMCRxView::apply_gain() {
     field_vga.set_value(vga & ~1);
 }
 
-void LoraMCRxView::on_level(const LoraLevelMessage& m) {
+void LoraMCRxView::on_level(const LoraMCLevelMessage& m) {
     if (m.overruns != overruns) {
         overruns = m.overruns;
         update_status();
@@ -265,7 +265,7 @@ void LoraMCRxView::restore_gain() {
 
 // Three steps that never share the stack: the M0 stack is small, decryption needs ~800 bytes
 // and the log file (FatFS object with its sector buffer) ~600.
-void LoraMCRxView::on_packet(const LoraPacketMessage& m) {
+void LoraMCRxView::on_packet(const LoraMCPacketMessage& m) {
     const bool crc_ok = m.has_crc && m.crc_ok;
     if (agc_on) restore_gain();  // the packet that lowered the gain is over
     count_all++;
@@ -299,7 +299,7 @@ void LoraMCRxView::show_packet() {
     messages.add(to_string_datetime(now, HMS).c_str(), snr_, snr_db_, kind_, title_, text_);
 }
 
-void LoraMCRxView::log_packet(const LoraPacketMessage& m) {
+void LoraMCRxView::log_packet(const LoraMCPacketMessage& m) {
     // date, CRC, SNR, CFO, gain, decoded text, then the raw packet in hex
     rtc::RTC now;
     rtc_time::now(now);

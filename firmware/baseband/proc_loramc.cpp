@@ -1,7 +1,7 @@
 /*
  * LoRa RX baseband, see proc_lora.hpp.
  *
- * To the application: LoraPacketMessage for each decoded packet, LoraLevelMessage for the AGC
+ * To the application: LoraMCPacketMessage for each decoded packet, LoraMCLevelMessage for the AGC
  * (at once when the ADC clips, otherwise every 250 ms).
  *
  * This file is part of PortaPack.
@@ -136,7 +136,7 @@ void LoraProcessor::execute(const buffer_c8_t& buffer) {
     const bool packet_ended = was_busy && !busy;
     was_busy = busy;
     if (overload || packet_ended || agc_buffers >= 244) {
-        LoraLevelMessage msg;
+        LoraMCLevelMessage msg;
         msg.peak = (uint8_t)agc_peak;
         msg.clipped = (uint8_t)std::min<uint32_t>(agc_clipped, 255);
         msg.busy = rx.busy();
@@ -163,7 +163,7 @@ void LoraProcessor::work() {
 }
 
 void LoraProcessor::on_packet(const lora::Packet& p, void*) {
-    LoraPacketMessage msg;
+    LoraMCPacketMessage msg;
     msg.length = p.length;
     msg.sf = 8;
     msg.cr = p.cr;

@@ -87,11 +87,11 @@ class LoraMCRxView : public View {
     MessageList::Kind kind_{MessageList::Kind::Info};
 
     void load_channels();
-    void on_packet(const LoraPacketMessage& m);
+    void on_packet(const LoraMCPacketMessage& m);
     __attribute__((noinline)) void show_packet();
-    __attribute__((noinline)) void log_packet(const LoraPacketMessage& m);
+    __attribute__((noinline)) void log_packet(const LoraMCPacketMessage& m);
     void update_status();
-    void on_level(const LoraLevelMessage& m);
+    void on_level(const LoraMCLevelMessage& m);
     void apply_gain();
 
     // AGC: gain_idx 0 = maximum gain (LNA 32 + VGA 30 dB), each step -4 dB
@@ -126,14 +126,14 @@ class LoraMCRxView : public View {
     void layout(Rect r);
 
     MessageHandlerRegistration message_handler_packet{
-        Message::ID::LoraPacket,
+        Message::ID::LoraMCPacket,
         [this](const Message* const p) {
-            this->on_packet(*static_cast<const LoraPacketMessage*>(p));
+            this->on_packet(*static_cast<const LoraMCPacketMessage*>(p));
         }};
     MessageHandlerRegistration message_handler_level{
-        Message::ID::LoraLevel,
+        Message::ID::LoraMCLevel,
         [this](const Message* const p) {
-            this->on_level(*static_cast<const LoraLevelMessage*>(p));
+            this->on_level(*static_cast<const LoraMCLevelMessage*>(p));
         }};
 };
 
