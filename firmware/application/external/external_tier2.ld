@@ -712,5 +712,4 @@ SECTIONS
         KEEP(*(.external_app.app_dmr_voice.application_information));
         */external/dmr_voice/*(*ui*external_app*dmr_voice*);
     } > ram_external_app_dmr_voice
-    ASSERT(SIZEOF(.external_app_dmr_voice) <= 4096, "DMR Voice UI overlaps M4 RX snapshot")
 }

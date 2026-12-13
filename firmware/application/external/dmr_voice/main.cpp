@@ -35,7 +35,7 @@ __attribute__((section(".external_app.app_dmr_voice.application_information"), u
 application_information_t _application_information_dmr_voice = {
     nullptr,
     ui::external_app::dmr_voice::initialize_app,
-    EXTENDED_HEADER_VERSION,
+    CURRENT_HEADER_VERSION,
     VERSION_MD5,
     "DMR Voice",
     {0x00, 0x00, 0xfe, 0x7f, 0x02, 0x40, 0xfa, 0x5f,

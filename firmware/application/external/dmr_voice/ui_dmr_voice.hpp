@@ -48,10 +48,10 @@ class DmrVoiceView : public View {
     LNAGainField field_lna{{UI_POS_X(15), UI_POS_Y(0)}};
     VGAGainField field_vga{{UI_POS_X(18), UI_POS_Y(0)}};
     AudioVolumeField volume{{UI_POS_X(26), UI_POS_Y(0)}};
-    Text status{{UI_POS_X(0), UI_POS_Y(2), UI_POS_WIDTH(30), 16}, "Starting..."};
-    Text color{{UI_POS_X(0), UI_POS_Y(4), UI_POS_WIDTH(30), 16}, "CC --"};
-    Text source{{UI_POS_X(0), UI_POS_Y(6), UI_POS_WIDTH(30), 16}, "SRC --"};
-    Text destination{{UI_POS_X(0), UI_POS_Y(8), UI_POS_WIDTH(30), 16}, "DST --"};
+    Text status{{UI_POS_X(0), UI_POS_Y(2), UI_POS_WIDTH(30), 16}};
+    Text color{{UI_POS_X(0), UI_POS_Y(4), UI_POS_WIDTH(30), 16}};
+    Text source{{UI_POS_X(0), UI_POS_Y(6), UI_POS_WIDTH(30), 16}};
+    Text destination{{UI_POS_X(0), UI_POS_Y(8), UI_POS_WIDTH(30), 16}};
 
     bool output_enabled = false;
 
@@ -60,6 +60,7 @@ class DmrVoiceView : public View {
         app_settings::Mode::RX,
         {{"frequency", &frequency}}};
 
+    void reset_display(const char* status_text);
     void on_stats(const DmrVoiceStatusMessage& result);
 
     MessageHandlerRegistration handler{

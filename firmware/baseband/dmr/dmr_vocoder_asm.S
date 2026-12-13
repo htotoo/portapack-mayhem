@@ -23,8 +23,2678 @@
 .cpu cortex-m4
 .thumb
 
-.section .text.vocoder_rx_5,"ax",%progbits
+.section .text.vocoder_common_8,"ax",%progbits
+.balign 2
+.global vocoder_code_2496
+.hidden vocoder_code_2496
+vocoder_code_2496:
+.global asm_copy_i16
+.type asm_copy_i16, %function
+.thumb_func
+asm_copy_i16:
+    cmp	r2, #0
+    push	{r4, r5, r6, r7}
+    ble.n .Lcode_2533
+    eor.w	r3, r0, r1
+    lsls	r3, r3, #30
+    bmi.n .Lcode_2528
+    lsls	r3, r1, #30
+    bpl.n .Lcode_2507
+    ldrh.w	r3, [r1], #2
+    strh.w	r3, [r0], #2
+    subs	r2, #1
+.Lcode_2507:
+    subs	r7, r2, #1
+    cmp	r7, #0
+    ble.n .Lcode_2526
+    subs	r2, #2
+    lsrs	r2, r2, #1
+    adds	r6, r0, #4
+    mov	r4, r1
+    add.w	r6, r6, r2, lsl #2
+    mov	r3, r0
+.Lcode_2516:
+    ldr.w	r5, [r4], #4
+    str.w	r5, [r3], #4
+    cmp	r3, r6
+    bne.n .Lcode_2516
+    adds	r3, r2, #1
+    lsls	r3, r3, #2
+    subs	r7, #2
+    adds	r0, r0, r3
+    adds	r1, r1, r3
+    sub.w	r7, r7, r2, lsl #1
+.Lcode_2526:
+    adds	r2, r7, #1
+    beq.n .Lcode_2533
+.Lcode_2528:
+    add.w	r2, r0, r2, lsl #1
+.Lcode_2529:
+    ldrh.w	r3, [r1], #2
+    strh.w	r3, [r0], #2
+    cmp	r0, r2
+    bne.n .Lcode_2529
+.Lcode_2533:
+    pop	{r4, r5, r6, r7}
+    bx	lr
+
+.section .text.vocoder_common_18,"ax",%progbits
+.balign 2
+.global vocoder_code_4566
+.hidden vocoder_code_4566
+vocoder_code_4566:
+.global asm_filter_i32_state6
+.type asm_filter_i32_state6, %function
+.thumb_func
+asm_filter_i32_state6:
+    stmdb	sp!, {r4, r5, r6, r7, r8, r9, sl, fp}
+    sub	sp, #40
+    mov	r9, r3
+    str	r2, [sp, #36]
+    ldr.w	sl, [sp, #36]
+    str	r0, [sp, #24]
+    ldr.w	r0, [sl, #16]
+    str	r1, [sp, #28]
+    ldr	r2, [r2, #0]
+    ldr.w	r7, [sl, #4]
+    ldr.w	ip, [sl, #8]
+    ldr.w	r8, [sl, #12]
+    str	r0, [sp, #32]
+    ldr.w	r3, [sl, #20]
+    mov.w	fp, #1
+    b.n .Lcode_4587
+.Lcode_4582:
+    mov	r3, r8
+    str.w	ip, [sp, #32]
+    mov	r8, r2
+    mov	ip, r4
+    mov	r2, r6
+.Lcode_4587:
+    movw	r1, #30891
+    smull	r0, r1, r7, r1
+    ldr.w	sl, [sp, #24]
+    strd	r0, r1, [sp]
+    movw	r1, #31776
+    ldr.w	r6, [sl], #4
+    ldr	r7, [sp, #0]
+    str.w	sl, [sp, #24]
+    smull	r0, r1, r8, r1
+    strd	r0, r1, [sp, #8]
+    movw	r1, #30895
+    smull	r0, r1, r3, r1
+    ldr.w	sl, [sp, #8]
+    strd	r0, r1, [sp, #16]
+    lsrs	r3, r7, #15
+    mov.w	r0, sl, lsr #15
+    ldr	r7, [sp, #16]
+    ldr.w	sl, [sp, #4]
+    lsrs	r1, r7, #15
+    orr.w	r3, r3, sl, lsl #17
+    asrs	r5, r6, #31
+    mov.w	r7, #4294967295
+    ldr.w	sl, [sp, #12]
+    mov	r4, r6
+    smlal	r4, r5, r7, r2
+    ldr	r2, [sp, #20]
+    smlal	r4, r5, fp, r3
+    orr.w	r0, r0, sl, lsl #17
+    orr.w	r1, r1, r2, lsl #17
+    mvn.w	sl, #1
+    mov	r2, r4
+    mov	r3, r5
+    smlal	r2, r3, sl, ip
+    ldr.w	sl, [sp, #32]
+    smlal	r2, r3, fp, sl
+    mov.w	sl, #2
+    smlal	r2, r3, sl, r0
+    mov.w	r0, #4294967295
+    smlal	r2, r3, r0, r1
+    ldr	r1, [sp, #28]
+    str.w	r2, [r1], #4
+    adds.w	r9, r9, r0
+    mov	r7, r4
+    str	r1, [sp, #28]
+    bne.n .Lcode_4582
+    ldr	r7, [sp, #36]
+    str	r6, [r7, #0]
+    str	r4, [r7, #4]
+    str	r4, [r7, #8]
+    str	r2, [r7, #12]
+    str.w	ip, [r7, #16]
+    str.w	r8, [r7, #20]
+    add	sp, #40
+    ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, fp}
+    bx	lr
+
+.section .text.vocoder_common_24,"ax",%progbits
+.balign 2
+.global vocoder_code_4957
+.hidden vocoder_code_4957
+vocoder_code_4957:
+.global asm_initialize_partition_config
+.type asm_initialize_partition_config, %function
+.thumb_func
+asm_initialize_partition_config:
+    push	{r4, r5, r6, r7}
+    cmp	r1, #0
+    beq.n .Lcode_5003
+    cmp	r2, #4
+    it	ge
+    movge	r2, #4
+    bic.w	r2, r2, r2, asr #31
+    subs	r4, r2, #1
+    strh	r2, [r0, #6]
+    movs	r2, #9
+    movs	r1, #5
+    movs	r7, #1
+    movs	r6, #7
+    movs	r5, #4
+    strh	r2, [r0, #14]
+    movs	r2, #3
+    add.w	r3, r0, #12
+    strh	r7, [r0, #0]
+    strh	r7, [r0, #2]
+    strh	r1, [r0, #8]
+    strh	r6, [r0, #10]
+    strh	r1, [r0, #12]
+    strh	r6, [r0, #16]
+    strh	r1, [r0, #18]
+    strh	r5, [r0, #20]
+    strh	r5, [r0, #22]
+    strh	r2, [r0, #24]
+    cmp	r4, #3
+    bhi.n .Lcode_4994
+    tbb	[pc, r4]
+.Ldata_4987:
+    .byte (.Lcode_5005 - .Ldata_4987) / 2
+    .byte (.Lcode_4992 - .Ldata_4987) / 2
+    .byte (.Lcode_5008 - .Ldata_4987) / 2
+    .byte (.Lcode_4989 - .Ldata_4987) / 2
+.Lcode_4989:
+    movs	r2, #3
+    strh	r2, [r0, #20]
+    strh	r2, [r0, #22]
+.Lcode_4992:
+    movs	r2, #1
+    strh	r2, [r0, #24]
+.Lcode_4994:
+    add.w	r4, r0, #24
+    movs	r1, #5
+    movs	r2, #12
+    b.n .Lcode_4999
+.Lcode_4998:
+    ldrh.w	r1, [r3, #2]!
+.Lcode_4999:
+    cmp	r3, r4
+    sxtah	r2, r2, r1
+    bne.n .Lcode_4998
+    strh	r2, [r0, #4]
+.Lcode_5003:
+    pop	{r4, r5, r6, r7}
+    bx	lr
+.Lcode_5005:
+    movs	r2, #2
+    strh	r2, [r0, #24]
+    b.n .Lcode_4994
+.Lcode_5008:
+    movs	r2, #3
+    strh	r2, [r0, #22]
+    movs	r2, #1
+    strh	r2, [r0, #24]
+    b.n .Lcode_4994
+
+.section .text.vocoder_common_33,"ax",%progbits
 .balign 4
+.global vocoder_code_5480
+.hidden vocoder_code_5480
+vocoder_code_5480:
+.global asm_track_sync_word
+.type asm_track_sync_word, %function
+.thumb_func
+asm_track_sync_word:
+    stmdb	sp!, {r3, r4, r5, r6, r7, r8, r9, sl, fp, lr}
+    ldr	r5, .Lliteral_5558
+    mov	r6, r0
+    mov	r4, r1
+    adds	r0, r1, #2
+    mov	r7, r2
+    adds	r1, #4
+    movs	r2, #16
+    ldrb.w	r9, [r5, #40]
+    ldrb.w	sl, [r5, #41]
+    ldrb.w	fp, [r5, #42]
+    ldrb.w	r8, [r5, #43]
+    bl vocoder_code_2496
+    ldrh	r3, [r6, #0]
+    strh	r3, [r4, #34]
+    ldrsh.w	r3, [r6]
+    cmp	r7, #1
+    ite	ne
+    movne	r7, #20
+    moveq	r7, #0
+    cmp	r3, #255
+    beq.n .Lcode_5549
+    ldrsh.w	r2, [r4]
+    cmp	r2, #0
+    ble.n .Lcode_5507
+    cmp	r3, #18
+    bgt.n .Lcode_5530
+.Lcode_5507:
+    movs	r3, #0
+    strh	r3, [r4, #0]
+    mov	r2, r4
+    movs	r6, #17
+    adds	r5, r5, r7
+    b.n .Lcode_5515
+.Lcode_5513:
+    cmp	r3, #17
+    beq.n .Lcode_5524
+.Lcode_5515:
+    ldrb	r1, [r5, r3]
+    ldrsh.w	r0, [r2, #2]!
+    adds	r3, #1
+    cmp	r0, r1
+    bne.n .Lcode_5513
+    subs	r6, #1
+    cmp	r3, #17
+    uxth	r6, r6
+    bne.n .Lcode_5515
+.Lcode_5524:
+    sxth	r6, r6
+    cmp	r6, #1
+    ble.n .Lcode_5553
+    movs	r0, #0
+    sxth	r0, r0
+    ldmia.w	sp!, {r3, r4, r5, r6, r7, r8, r9, sl, fp, pc}
+.Lcode_5530:
+    cmp	r3, #22
+    bgt.n .Lcode_5507
+    orr.w	r8, r8, r9, lsl #24
+    orr.w	sl, r8, sl, lsl #16
+    movw	r3, #3299
+    orr.w	fp, sl, fp, lsl #8
+    movt	r3, #15463
+    eor.w	r3, fp, r3
+    rsb	r2, r2, #32
+    asrs	r3, r2
+    and.w	r3, r3, #1
+    rsb	r3, r3, #21
+    strh	r3, [r6, #0]
+    ldrh	r3, [r4, #0]
+    movs	r0, #1
+    subs	r3, #1
+    strh	r3, [r4, #0]
+    sxth	r0, r0
+    ldmia.w	sp!, {r3, r4, r5, r6, r7, r8, r9, sl, fp, pc}
+.Lcode_5549:
+    movs	r0, #0
+    strh	r0, [r4, #0]
+    sxth	r0, r0
+    ldmia.w	sp!, {r3, r4, r5, r6, r7, r8, r9, sl, fp, pc}
+.Lcode_5553:
+    movs	r3, #32
+    movs	r0, #0
+    strh	r3, [r4, #0]
+    sxth	r0, r0
+    ldmia.w	sp!, {r3, r4, r5, r6, r7, r8, r9, sl, fp, pc}
+.Lliteral_5558:
+    .word vocoder_data_20749
+
+.section .text.vocoder_common_35,"ax",%progbits
+.balign 2
+.global vocoder_code_5752
+.hidden vocoder_code_5752
+vocoder_code_5752:
+.global asm_read_bits_msb
+.type asm_read_bits_msb, %function
+.thumb_func
+asm_read_bits_msb:
+    mov	r3, r0
+    cbz	r1, .Lcode_5761
+    add.w	r1, r0, r1, lsl #1
+    movs	r0, #0
+.Lcode_5756:
+    ldrsh.w	r2, [r3], #2
+    cmp	r3, r1
+    orr.w	r0, r2, r0, lsl #1
+    bne.n .Lcode_5756
+    bx	lr
+.Lcode_5761:
+    mov	r0, r1
+    bx	lr
+
+.section .text.vocoder_common_42,"ax",%progbits
+.balign 2
+.global vocoder_code_6534
+.hidden vocoder_code_6534
+vocoder_code_6534:
+.global asm_fixed_divide_half
+.type asm_fixed_divide_half, %function
+.thumb_func
+asm_fixed_divide_half:
+    eor.w	r3, r1, r0
+    cmp	r0, #0
+    bge.n .Lcode_6541
+    cmp.w	r0, #2147483648
+    ite	ne
+    negne	r0, r0
+    mvneq.w	r0, #2147483648
+.Lcode_6541:
+    cmp	r1, #0
+    bge.n .Lcode_6549
+    cmn.w	r1, #32768
+    beq.n .Lcode_6548
+    negs	r1, r1
+    sxth	r1, r1
+    b.n .Lcode_6549
+.Lcode_6548:
+    movw	r1, #32767
+.Lcode_6549:
+    cmp	r0, r1
+    blt.n .Lcode_6554
+    sdiv	r0, r0, r1
+    asrs	r0, r0, #1
+    b.n .Lcode_6555
+.Lcode_6554:
+    movs	r0, #0
+.Lcode_6555:
+    cmp	r3, #0
+    it	lt
+    neglt	r0, r0
+    bx	lr
+
+.section .text.vocoder_common_44,"ax",%progbits
+.balign 4
+.global vocoder_code_6588
+.hidden vocoder_code_6588
+vocoder_code_6588:
+.global asm_fixed_divide
+.type asm_fixed_divide, %function
+.thumb_func
+asm_fixed_divide:
+    eor.w	r3, r1, r0
+    cmp	r0, #0
+    bge.n .Lcode_6595
+    cmp.w	r0, #2147483648
+    ite	ne
+    negne	r0, r0
+    mvneq.w	r0, #2147483648
+.Lcode_6595:
+    cmp	r1, #0
+    bge.n .Lcode_6603
+    cmn.w	r1, #32768
+    beq.n .Lcode_6602
+    negs	r1, r1
+    sxth	r1, r1
+    b.n .Lcode_6603
+.Lcode_6602:
+    movw	r1, #32767
+.Lcode_6603:
+    cmp	r0, r1
+    ite	ge
+    sdivge	r0, r0, r1
+    movlt	r0, #0
+    cmp	r3, #0
+    it	lt
+    neglt	r0, r0
+    bx	lr
+    .byte 0x00
+    .byte 0xbf
+    .word 0x8000f3af
+
+.section .text.vocoder_common_45,"ax",%progbits
+.balign 2
+.global vocoder_code_6611
+.hidden vocoder_code_6611
+vocoder_code_6611:
+.global asm_normalized_add
+.type asm_normalized_add, %function
+.thumb_func
+asm_normalized_add:
+    push	{r4, r5, r6}
+    ldr	r4, [sp, #12]
+    cbz	r0, .Lcode_6617
+    subs	r5, r3, r1
+    cmp	r5, #31
+    ble.n .Lcode_6624
+.Lcode_6617:
+    cmp	r2, #0
+    it	eq
+    moveq	r3, #0
+    str	r3, [r4, #0]
+.Lcode_6621:
+    mov	r0, r2
+    pop	{r4, r5, r6}
+    bx	lr
+.Lcode_6624:
+    cmp	r2, #0
+    beq.n .Lcode_6661
+    subs	r5, r1, r3
+    cmp	r5, #31
+    bgt.n .Lcode_6661
+    adds	r5, r1, #1
+    cmp	r3, r1
+    it	ge
+    addge	r5, r3, #1
+    lsls	r0, r0, #16
+    subs	r6, r1, r5
+    itet	mi
+    rsbmi	r1, r1, r5
+    lslpl	r0, r6
+    asrmi	r0, r1
+    lsls	r2, r2, #16
+    subs.w	ip, r3, r5
+    itet	mi
+    rsbmi	r3, r3, r5
+    lslpl.w	r2, r2, ip
+    asrmi	r2, r3
+    adds	r1, r0, r2
+    mov	r6, r1
+    cmp	r6, #0
+    it	lt
+    mvnlt	r6, r6
+    itt	ne
+    clzne	r6, r6
+    subne	r6, #1
+    sxth	r6, r6
+    lsl.w	r2, r1, r6
+    lsrs	r2, r2, #16
+    ite	ne
+    rsbne	r6, r6, r5
+    moveq	r6, r2
+    str	r6, [r4, #0]
+    b.n .Lcode_6621
+.Lcode_6661:
+    str	r1, [r4, #0]
+    mov	r2, r0
+    b.n .Lcode_6621
+
+.section .text.vocoder_common_46,"ax",%progbits
+.balign 2
+.global vocoder_code_6664
+.hidden vocoder_code_6664
+vocoder_code_6664:
+.global asm_normalized_subtract
+.type asm_normalized_subtract, %function
+.thumb_func
+asm_normalized_subtract:
+    push	{r4, r5, r6}
+    ldr	r4, [sp, #12]
+    cbz	r0, .Lcode_6670
+    subs	r5, r3, r1
+    cmp	r5, #31
+    ble.n .Lcode_6677
+.Lcode_6670:
+    cmp	r2, #0
+    it	eq
+    moveq	r3, #0
+    str	r3, [r4, #0]
+.Lcode_6674:
+    mov	r0, r2
+    pop	{r4, r5, r6}
+    bx	lr
+.Lcode_6677:
+    cmp	r2, #0
+    beq.n .Lcode_6714
+    subs	r5, r1, r3
+    cmp	r5, #31
+    bgt.n .Lcode_6714
+    adds	r5, r1, #1
+    cmp	r3, r1
+    it	ge
+    addge	r5, r3, #1
+    lsls	r0, r0, #16
+    subs	r6, r1, r5
+    itet	mi
+    rsbmi	r1, r1, r5
+    lslpl	r0, r6
+    asrmi	r0, r1
+    lsls	r2, r2, #16
+    subs	r1, r3, r5
+    itet	mi
+    rsbmi	r3, r3, r5
+    lslpl	r2, r1
+    asrmi	r2, r3
+    rsb	ip, r0, r2
+    mov	r2, ip
+    cmp	r2, #0
+    it	lt
+    mvnlt	r2, r2
+    itt	ne
+    clzne	r2, r2
+    subne	r2, #1
+    sxth	r3, r2
+    lsl.w	r1, ip, r3
+    lsrs	r2, r1, #16
+    ite	ne
+    rsbne	r3, r3, r5
+    moveq	r3, r2
+    str	r3, [r4, #0]
+    b.n .Lcode_6674
+.Lcode_6714:
+    negs	r2, r0
+    cmn.w	r0, #32768
+    sxth	r2, r2
+    str	r1, [r4, #0]
+    it	eq
+    movweq	r2, #32767
+    b.n .Lcode_6674
+
+.section .text.vocoder_common_47,"ax",%progbits
+.balign 2
+.global vocoder_code_6721
+.hidden vocoder_code_6721
+vocoder_code_6721:
+.global asm_normalized_divide
+.type asm_normalized_divide, %function
+.thumb_func
+asm_normalized_divide:
+    cmp	r0, #0
+    push	{r4, lr}
+    eor.w	r4, r2, r0
+    bge.n .Lcode_6729
+    cmp.w	r0, #2147483648
+    ite	eq
+    mvneq.w	r0, #2147483648
+    negne	r0, r0
+.Lcode_6729:
+    cmp	r2, #0
+    bge.n .Lcode_6737
+    cmn.w	r2, #32768
+    beq.n .Lcode_6736
+    negs	r2, r2
+    sxth	r2, r2
+    b.n .Lcode_6737
+.Lcode_6736:
+    movw	r2, #32767
+.Lcode_6737:
+    cmp.w	r0, r2, lsl #16
+    blt.n .Lcode_6741
+    asrs	r0, r0, #1
+    adds	r1, #1
+.Lcode_6741:
+    sdiv	r2, r0, r2
+    asrs	r0, r2, #1
+    cmp	r4, #0
+    uxth	r2, r0
+    bge.n .Lcode_6748
+    negs	r4, r2
+    uxth	r2, r4
+.Lcode_6748:
+    lsls	r2, r2, #16
+    mov	r4, r2
+    cmp	r4, #0
+    it	lt
+    mvnlt	r4, r4
+    itt	ne
+    clzne	r4, r4
+    subne	r4, #1
+    sxth	r4, r4
+    lsl.w	r0, r2, r4
+    lsrs.w ip, r0, #16
+    it	ne
+    rsbne	r1, r3, r1
+    ldr	r3, [sp, #8]
+    ite	ne
+    rsbne	r1, r4, r1
+    moveq	r1, ip
+    str	r1, [r3, #0]
+    sxth.w	r0, ip
+    pop	{r4, pc}
+
+.section .text.vocoder_common_50,"ax",%progbits
+.balign 4
+.global vocoder_code_6814
+.hidden vocoder_code_6814
+vocoder_code_6814:
+.global asm_log2_q15
+.type asm_log2_q15, %function
+.thumb_func
+asm_log2_q15:
+    lsls	r0, r0, #16
+    push	{r4, r5, r6}
+    mov	r3, r0
+    mov.w	ip, #32768
+    cmp	r3, #0
+    itt	ne
+    clzne	r3, r3
+    subne	r3, #1
+    sxth	r4, r3
+    lsls.w	r2, r0, r4
+    ldr	r3, .Lliteral_6853
+    ldrsh.w	r6, [r3]
+    ldrh	r5, [r3, #2]
+    sub.w	r2, r2, r6, lsl #16
+    smulbt	r0, r5, r2
+    ldrsh.w	r5, [r3, #4]
+    add.w	r0, ip, r0, lsl #1
+    add.w	r0, r5, r0, lsr #16
+    smulbt	r0, r0, r2
+    ldrsh.w	r5, [r3, #6]
+    add.w	r0, ip, r0, lsl #1
+    add.w	r0, r5, r0, lsr #16
+    smulbt	r0, r0, r2
+    ldrsh.w	r5, [r3, #8]
+    add.w	r0, ip, r0, lsl #1
+    bfc	r0, #0, #16
+    lsls	r5, r5, #16
+    add.w	r0, r5, r0, asr #1
+    smultt	r2, r0, r2
+    ldrsh.w	r0, [r3, #10]
+    add.w	r2, ip, r2, lsl #1
+    lsrs	r2, r2, #16
+    lsls	r0, r0, #16
+    subs	r4, r1, r4
+    add.w	r0, r0, r2, lsl #18
+    lsls	r4, r4, #16
+    add.w	r0, r4, r0, asr #15
+    pop	{r4, r5, r6}
+    bx	lr
+.Lliteral_6853:
+    .word vocoder_data_19918
+
+.section .text.vocoder_common_51,"ax",%progbits
+.balign 2
+.global vocoder_code_6854
+.hidden vocoder_code_6854
+vocoder_code_6854:
+.global asm_log2_scaled
+.type asm_log2_scaled, %function
+.thumb_func
+asm_log2_scaled:
+    push	{r4, lr}
+    mov	r4, r2
+    bl vocoder_code_6814
+    rsbs	r3, r4, #15
+    it	pl
+    lslpl	r0, r3
+    bpl.n .Lcode_6863
+    subs	r4, #15
+    asr.w	r0, r0, r4
+.Lcode_6863:
+    add.w	r0, r0, #32768
+    asrs	r0, r0, #16
+    pop	{r4, pc}
+
+.section .text.vocoder_common_52,"ax",%progbits
+.balign 4
+.global vocoder_code_6866
+.hidden vocoder_code_6866
+vocoder_code_6866:
+.global asm_exp2_q16
+.type asm_exp2_q16, %function
+.thumb_func
+asm_exp2_q16:
+    uxth	r3, r0
+    push	{r4, r5, lr}
+    asrs	r4, r0, #16
+    lsrs	r0, r3, #1
+    ldr	r3, .Lliteral_6910
+    ldrsh.w	ip, [r3]
+    smulbb	r5, ip, r0
+    lsls	r2, r5, #1
+    add.w	r5, r2, #32768
+    asrs	r2, r5, #16
+    ldrsh.w	r5, [r3, #2]
+    lsls	r5, r5, #16
+    add.w	r5, r5, r2, lsl #13
+    smultb	r5, r5, r0
+    lsls	r2, r5, #1
+    add.w	r5, r2, #32768
+    asrs	r2, r5, #16
+    ldrsh.w	r5, [r3, #4]
+    lsls	r5, r5, #15
+    add.w	r5, r5, r2, lsl #13
+    smultb	r5, r5, r0
+    lsls	r2, r5, #1
+    add.w	r5, r2, #32768
+    asrs	r2, r5, #16
+    ldrsh.w	r5, [r3, #6]
+    lsls	r5, r5, #15
+    add.w	r5, r5, r2, lsl #14
+    smultb	r5, r5, r0
+    lsls	r2, r5, #1
+    add.w	r5, r2, #32768
+    asrs	r2, r5, #16
+    ldrsh.w	r5, [r3, #8]
+    lsls	r5, r5, #16
+    add.w	r2, r5, r2, lsl #15
+    smultb	r0, r2, r0
+    lsls	r2, r0, #1
+    add.w	r0, r2, #32768
+    asrs	r2, r0, #16
+    ldrsh.w	r0, [r3, #10]
+    lsls	r0, r0, #16
+    adds	r3, r4, #1
+    str	r3, [r1, #0]
+    add.w	r0, r0, r2, lsl #15
+    pop	{r4, r5, pc}
+    .byte 0x00
+    .byte 0xbf
+.Lliteral_6910:
+    .word vocoder_data_19912
+
+.section .text.vocoder_common_53,"ax",%progbits
+.balign 2
+.global vocoder_code_6911
+.hidden vocoder_code_6911
+vocoder_code_6911:
+.global asm_exp2_scaled
+.type asm_exp2_scaled, %function
+.thumb_func
+asm_exp2_scaled:
+    push	{r0, r1, r4, lr}
+    lsls	r0, r0, #16
+    cmp	r1, #14
+    mov	r4, r2
+    ble.n .Lcode_6919
+    subs	r1, #15
+    lsl.w	r0, r0, r1
+    b.n .Lcode_6921
+.Lcode_6919:
+    rsb	r1, r1, #15
+    asr.w	r0, r0, r1
+.Lcode_6921:
+    add	r1, sp, #4
+    bl vocoder_code_6866
+    ldr	r3, [sp, #4]
+    subs	r2, r3, r4
+    itet	mi
+    rsbmi	r4, r3, r4
+    lslpl	r0, r2
+    asrmi	r0, r4
+    add.w	r0, r0, #32768
+    asrs	r0, r0, #16
+    pop	{r2, r3, r4, pc}
+
+.section .text.vocoder_common_54,"ax",%progbits
+.balign 4
+.global vocoder_code_6932
+.hidden vocoder_code_6932
+vocoder_code_6932:
+.global asm_normalized_sqrt
+.type asm_normalized_sqrt, %function
+.thumb_func
+asm_normalized_sqrt:
+    push	{r4, r5, lr}
+    mov	ip, r0
+    cmp.w	ip, #0
+    beq.n .Lcode_6969
+    it	lt
+    mvnlt.w	ip, ip
+    itt	ne
+    clzne	ip, ip
+    subne.w	ip, ip, #1
+    sxth.w	r5, ip
+    lsl.w	r3, r0, r5
+    lsrs	r0, r3, #16
+    ldr	r2, [r1, #0]
+    ldr	r3, .Lliteral_6970
+    subs	r2, r2, r5
+    ldrsh.w	r4, [r3, #2]
+    ldrh	r5, [r3, #0]
+    lsls	r4, r4, #16
+    smulbb	ip, r5, r0
+    add.w	r5, r4, ip, lsl #1
+    ldrsh.w	r4, [r3, #4]
+    add.w	r5, r5, #32768
+    lsls	r4, r4, #16
+    smultb	r0, r5, r0
+    add.w	ip, r4, r0, lsl #1
+    add.w	r0, ip, #32768
+    bfc	r0, #0, #16
+    tst.w	r2, #1
+    beq.n .Lcode_6964
+    ldrsh.w	r3, [r3, #6]
+    smultb	r0, r0, r3
+    lsls	r0, r0, #1
+.Lcode_6964:
+    add.w	r0, r0, #32768
+    bfc	r0, #0, #16
+    adds	r3, r2, #1
+    asrs	r2, r3, #1
+    str	r2, [r1, #0]
+.Lcode_6969:
+    pop	{r4, r5, pc}
+.Lliteral_6970:
+    .word vocoder_data_19908
+
+.section .text.vocoder_common_56,"ax",%progbits
+.balign 2
+.global vocoder_code_6988
+.hidden vocoder_code_6988
+vocoder_code_6988:
+.global asm_complex_peak_normalization_shift
+.type asm_complex_peak_normalization_shift, %function
+.thumb_func
+asm_complex_peak_normalization_shift:
+    push	{r4, lr}
+    mov.w	r3, #16777216
+    nop
+.Lcode_6991:
+    ldr.w	r4, [r0], #4
+    smuad	r2, r4, r4
+    cmp	r3, r2
+    it	lt
+    movlt	r3, r2
+    subs	r1, #1
+    bne.n .Lcode_6991
+    mov	r0, r3
+    cmp	r0, #0
+    it	lt
+    mvnlt	r0, r0
+    itt	ne
+    clzne	r0, r0
+    subne	r0, #1
+    subs	r0, #1
+    pop	{r4, pc}
+
+.section .text.vocoder_common_58,"ax",%progbits
+.balign 2
+.global vocoder_code_7036
+.hidden vocoder_code_7036
+vocoder_code_7036:
+.global asm_pairwise_complex_butterflies
+.type asm_pairwise_complex_butterflies, %function
+.thumb_func
+asm_pairwise_complex_butterflies:
+    add.w	r2, r2, #1
+    cmn.w	r2, #1
+    stmdb	sp!, {r4, r5, r6, r7}
+    add.w	r3, r0, #4
+    beq.n .Lcode_7055
+    cmp	r2, #1
+    beq.n .Lcode_7066
+    nop
+.Lcode_7044:
+    ldr	r5, [r0, #0]
+    ldr	r4, [r3, #0]
+    shadd16	r7, r4, r5
+    shsub16	r2, r5, r4
+    str.w	r7, [r0], #8
+    str.w	r2, [r3], #8
+    subs	r1, #2
+    bne.n .Lcode_7044
+.Lcode_7052:
+    pop	{r4, r5, r6, r7}
+    mov.w	ip, #0
+    bx	lr
+.Lcode_7055:
+    ldr	r5, [r0, #0]
+    ldr	r4, [r3, #0]
+    shadd16	r7, r4, r5
+    shsub16	r2, r5, r4
+    shadd16	r7, r7, ip
+    shadd16	r2, r2, ip
+    str.w	r7, [r0], #8
+    str.w	r2, [r3], #8
+    subs	r1, #2
+    bne.n .Lcode_7055
+    b.n .Lcode_7052
+    .byte 0x00
+    .byte 0xbf
+.Lcode_7066:
+    ldr	r5, [r0, #0]
+    ldr	r4, [r3, #0]
+    qadd16	r7, r4, r5
+    qsub16	r2, r5, r4
+    str.w	r7, [r0], #8
+    str.w	r2, [r3], #8
+    subs	r1, #2
+    bne.n .Lcode_7066
+    b.n .Lcode_7052
+
+.section .text.vocoder_common_59,"ax",%progbits
+.balign 4
+.global vocoder_code_7075
+.hidden vocoder_code_7075
+vocoder_code_7075:
+.global asm_radix4_matrix_stage
+.type asm_radix4_matrix_stage, %function
+.thumb_func
+asm_radix4_matrix_stage:
+    stmdb	sp!, {r2, r3, r4, r5, r6, r7, r8, r9, sl, fp, lr}
+    ldr	r5, [sp, #48]
+    adds	r5, r5, #1
+    ldr	r6, [sp, #44]
+    mov.w	r7, r3, lsl #2
+    str	r7, [sp, #48]
+    mov	r8, r1
+    mov.w	r2, r2, lsl #3
+.Lcode_7089:
+    ldr.w	sl, [sp, #4]
+    ldr.w	fp, .Lliteral_7175
+.Lcode_7092:
+    ldr.w	lr, [r8]
+    ldr.w	r4, [fp]
+    add.w	fp, fp, r2
+    ldrsh.w	r7, [r0]
+    smusd	r3, lr, r4
+    ldrsh.w	r1, [r0, #2]
+    smuadx	r9, lr, r4
+    add.w	r4, r3, r7, lsl #15
+    add.w	ip, r9, r1, lsl #15
+    cbz	r5, .Lcode_7092_m1a
+    mov.w	r4, r4, asr #15
+    pkhbt	ip, r4, ip, lsl #1
+    b.n	.Lcode_7092_sta
+.Lcode_7092_m1a:
+    pkhtb	ip, ip, r4, asr #16
+.Lcode_7092_sta:
+    str.w	ip, [r0], #4
+    rsb	r4, r3, r7, lsl #15
+    rsb	ip, r9, r1, lsl #15
+    cbz	r5, .Lcode_7092_m1b
+    mov.w	r4, r4, asr #15
+    pkhbt	ip, r4, ip, lsl #1
+    b.n	.Lcode_7092_stb
+.Lcode_7092_m1b:
+    pkhtb	ip, ip, r4, asr #16
+.Lcode_7092_stb:
+    str.w	ip, [r8], #4
+    subs.w	sl, sl, #1
+    bne.n	.Lcode_7092
+    ldr	r7, [sp, #48]
+    subs	r6, #1
+    add	r0, r7
+    add	r8, r7
+    bne.n	.Lcode_7089
+    ldmia.w	sp!, {r2, r3, r4, r5, r6, r7, r8, r9, sl, fp, pc}
+.balign 4
+.Lliteral_7175:
+    .word vocoder_data_19900
+
+.section .text.vocoder_common_60,"ax",%progbits
+.balign 4
+.global vocoder_code_7176
+.hidden vocoder_code_7176
+vocoder_code_7176:
+.global asm_complex_fft_32
+.type asm_complex_fft_32, %function
+.thumb_func
+asm_complex_fft_32:
+    stmdb	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, lr}
+    movs	r5, #1
+    sub	sp, #28
+    lsls	r5, r2
+    str	r1, [sp, #16]
+    mov	r1, r5
+    mov	r4, r0
+    str	r2, [sp, #12]
+    bl vocoder_code_6988
+    adds	r3, r0, #1
+    cmp	r3, #6
+    itt	ls
+    ldrls	r2, .Lliteral_7238
+    ldrsbls	r7, [r2, r3]
+    mov	r1, r5
+    it	hi
+    movhi	r7, #0
+    mov	r6, r0
+    mov	r0, r4
+    bl vocoder_code_7007
+    mov	r1, r5
+    mov	r0, r4
+    mov	r2, r7
+    bl vocoder_code_7036
+    mov.w	sl, r5, asr #2
+    str	r5, [sp, #20]
+    subs	r6, #2
+    mov.w	fp, #128
+    mov.w	r8, #2
+    mov.w	r9, #1
+    mov	r5, r4
+    b.n .Lcode_7231
+.Lcode_7208:
+    tst.w	r9, #1
+    bne.n .Lcode_7214
+    mov	r0, r5
+    ldr	r1, [sp, #20]
+    bl vocoder_code_6988
+    mov	r6, r0
+.Lcode_7214:
+    cmp	r6, #1
+    ite	le
+    movle.w	r4, #4294967295
+    movgt	r4, #0
+    add.w	r1, r5, r8, lsl #2
+    mov	r2, fp
+    mov	r3, r8
+    mov	r0, r5
+    str.w	sl, [sp]
+    str	r4, [sp, #4]
+    bl vocoder_code_7075
+    mov.w	fp, fp, asr #1
+    mov.w	sl, sl, asr #1
+    mov.w	r8, r8, lsl #1
+    adds	r7, r7, r4
+    subs	r6, #2
+    add.w	r9, r9, #1
+.Lcode_7231:
+    ldr	r3, [sp, #12]
+    cmp	r9, r3
+    blt.n .Lcode_7208
+    ldr	r3, [sp, #16]
+    subs	r0, r3, r7
+    add	sp, #28
+    ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, pc}
+    .byte 0x00
+    .byte 0xbf
+.Lliteral_7238:
+    .word vocoder_data_20781
+
+.section .text.vocoder_common_61,"ax",%progbits
+.balign 2
+.global vocoder_code_7239
+.hidden vocoder_code_7239
+vocoder_code_7239:
+.global asm_complex_butterfly_forward
+.type asm_complex_butterfly_forward, %function
+.thumb_func
+asm_complex_butterfly_forward:
+    stmdb	sp!, {r4, r5, r6, r7}
+.Lcode_7240:
+    ldrsh.w	r4, [r0]
+    ldrsh.w	r5, [r1]
+    ldrsh.w	ip, [r0, #2]
+    add.w	r7, r4, r5
+    ldrsh.w	r3, [r1, #2]
+    rsb	r4, r4, r5
+    add.w	r6, ip, r3
+    rsb	r3, r3, ip
+    mov.w	r7, r7, asr #1
+    pkhbt	r3, r7, r3, lsl #15
+    mov.w	r6, r6, asr #1
+    pkhbt	r4, r6, r4, lsl #15
+    str.w	r3, [r0], #4
+    subs.w	r2, r2, #1
+    str.w	r4, [r1], #-4
+    bne.n .Lcode_7240
+    pop	{r4, r5, r6, r7}
+    bx	lr
+
+.section .text.vocoder_common_62,"ax",%progbits
+.balign 2
+.global vocoder_code_7258
+.hidden vocoder_code_7258
+vocoder_code_7258:
+.global asm_complex_butterfly_inverse
+.type asm_complex_butterfly_inverse, %function
+.thumb_func
+asm_complex_butterfly_inverse:
+    stmdb	sp!, {r4, r5, r6, r7}
+.Lcode_7259:
+    ldrsh.w	r5, [r0]
+    ldrsh.w	r4, [r1]
+    ldrsh.w	r3, [r0, #2]
+    add.w	r7, r5, r4
+    ldrsh.w	ip, [r1, #2]
+    rsb	r4, r4, r5
+    add.w	r6, r3, ip
+    rsb	r3, r3, ip
+    mov.w	r7, r7, asr #1
+    pkhbt	r3, r7, r3, lsl #15
+    mov.w	r6, r6, asr #1
+    pkhbt	r4, r6, r4, lsl #15
+    str.w	r3, [r0], #4
+    subs.w	r2, r2, #1
+    str.w	r4, [r1], #-4
+    bne.n .Lcode_7259
+    pop	{r4, r5, r6, r7}
+    bx	lr
+
+.section .text.vocoder_common_63,"ax",%progbits
+.balign 4
+.global vocoder_code_7277
+.hidden vocoder_code_7277
+vocoder_code_7277:
+.global asm_radix4_twiddle_butterflies
+.type asm_radix4_twiddle_butterflies, %function
+.thumb_func
+asm_radix4_twiddle_butterflies:
+    stmdb	sp!, {r4, r5, r6, r7, r8, r9, sl, fp}
+    mov.w	r2, r2, lsl #3
+    ldr.w	fp, .Lliteral_7301
+    add	fp, r2
+    nop
+.Lcode_7282:
+    ldr.w	r6, [fp]
+    add	fp, r2
+    ldr	r4, [r1, #0]
+    ldrsh.w	r8, [r0]
+    smuadx	ip, r4, r6
+    ldrsh.w	r7, [r0, #2]
+    smusd	r6, r4, r6
+    add.w	r5, ip, r7, lsl #15
+    add.w	r4, r6, r8, lsl #15
+    pkhtb	r5, r5, r4, asr #16
+    rsb	r6, r6, r8, lsl #15
+    sub.w	ip, ip, r7, lsl #15
+    pkhtb	ip, ip, r6, asr #16
+    str.w	r5, [r0], #4
+    str.w	ip, [r1], #-4
+    subs	r3, #1
+    bne.n .Lcode_7282
+    ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, fp}
+    bx	lr
+    .byte 0x00
+    .byte 0xbf
+    .word 0x08091b80
+.Lliteral_7301:
+    .word vocoder_data_19900
+
+.section .text.vocoder_common_64,"ax",%progbits
+.balign 2
+.global vocoder_code_7302
+.hidden vocoder_code_7302
+vocoder_code_7302:
+.global asm_transform_half_spectrum_stage
+.type asm_transform_half_spectrum_stage, %function
+.thumb_func
+asm_transform_half_spectrum_stage:
+    stmdb	sp!, {r4, r5, r6, r7, r8, r9, sl, lr}
+    movs	r5, #1
+    lsls	r5, r2
+    mov	sl, r1
+    ldr	r1, [sp, #32]
+    mov.w	r9, #512
+    asrs	r6, r5, #2
+    asr.w	r9, r9, r2
+    mov	r4, r0
+    subs	r6, #1
+    add.w	r7, r0, r5, lsl #1
+    ldrsh.w	r2, [r0]
+    cbnz	r1, .Lcode_7319
+    ldrsh.w	r1, [r0, #2]
+    lsls	r2, r2, #15
+    lsls	r1, r1, #15
+    b.n .Lcode_7323
+.Lcode_7319:
+    cbz	r3, .Lcode_7330
+    ldrsh.w	r1, [r0, r5, lsl #1]
+    lsls	r2, r2, #14
+    lsls	r1, r1, #14
+.Lcode_7323:
+    adds	r0, r1, r2
+    subs	r2, r2, r1
+    asrs	r0, r0, #16
+    asrs	r2, r2, #16
+    strh	r0, [r4, #0]
+    strh	r2, [r4, #2]
+    b.n .Lcode_7341
+.Lcode_7330:
+    ldrsh.w	r1, [r0, #2]
+    lsls	r2, r2, #15
+    lsls	r1, r1, #15
+    adds	r0, r1, r2
+    subs	r2, r2, r1
+    asrs	r0, r0, #16
+    asrs	r2, r2, #16
+    strh	r0, [r4, #0]
+    strh.w	r2, [r4, r5, lsl #1]
+    strh	r3, [r7, #2]
+    strh	r3, [r4, #2]
+.Lcode_7341:
+    add.w	r8, r4, #4
+    subs	r7, #4
+    mov	r0, r8
+    mov	r1, r7
+    mov	r2, r6
+    cbz	r3, .Lcode_7349
+    bl vocoder_code_7258
+    b.n .Lcode_7350
+.Lcode_7349:
+    bl vocoder_code_7239
+.Lcode_7350:
+    asrs	r5, r5, #1
+    mov	r2, r9
+    mov	r3, r6
+    mov	r0, r8
+    mov	r1, r7
+    bl vocoder_code_7277
+    ldrsh.w	r2, [r4, r5, lsl #1]
+    asrs	r2, r2, #1
+    add.w	r3, r4, r5, lsl #1
+    strh.w	r2, [r4, r5, lsl #1]
+    ldrsh.w	r2, [r3, #2]
+    lsls	r2, r2, #16
+    cmp.w	r2, #2147483648
+    beq.n .Lcode_7366
+    negs	r2, r2
+    b.n .Lcode_7367
+.Lcode_7366:
+    mvn.w	r2, #2147483648
+.Lcode_7367:
+    asrs	r2, r2, #17
+    strh	r2, [r3, #2]
+    add.w	r0, sl, #1
+    ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, pc}
+
+.section .text.vocoder_common_65,"ax",%progbits
+.balign 2
+.global vocoder_code_7371
+.hidden vocoder_code_7371
+vocoder_code_7371:
+.global asm_real_fft_forward_64
+.type asm_real_fft_forward_64, %function
+.thumb_func
+asm_real_fft_forward_64:
+    push	{r0, r1, r4, r5, r6, lr}
+    mov	r6, r2
+    subs	r2, #1
+    sxth	r2, r2
+    mov	r5, r3
+    mov	r4, r0
+    bl vocoder_code_7176
+    mov	r2, r6
+    mov	r1, r0
+    movs	r3, #0
+    mov	r0, r4
+    str	r5, [sp, #0]
+    bl vocoder_code_7302
+    cbnz	r5, .Lcode_7386
+    strh	r5, [r4, #2]
+.Lcode_7386:
+    pop	{r2, r3, r4, r5, r6, pc}
+
+.section .text.vocoder_common_66,"ax",%progbits
+.balign 2
+.global vocoder_code_7387
+.hidden vocoder_code_7387
+vocoder_code_7387:
+.global asm_real_fft_inverse_64
+.type asm_real_fft_inverse_64, %function
+.thumb_func
+asm_real_fft_inverse_64:
+    push	{r0, r1, r2, r4, r5, lr}
+    mov	r5, r0
+    mov	r4, r2
+    cbnz	r3, .Lcode_7392
+    strh	r3, [r0, #2]
+.Lcode_7392:
+    str	r3, [sp, #0]
+    mov	r2, r4
+    movs	r3, #1
+    mov	r0, r5
+    bl vocoder_code_7302
+    subs	r2, r4, #1
+    mov	r1, r0
+    sxth	r2, r2
+    mov	r0, r5
+    bl vocoder_code_7176
+    rsb	r4, r4, #1
+    adds	r0, r0, r4
+    pop	{r1, r2, r3, r4, r5, pc}
+
+.section .text.vocoder_common_74,"ax",%progbits
+.balign 2
+.global vocoder_code_7545
+.hidden vocoder_code_7545
+vocoder_code_7545:
+.global asm_scale_i16_vector
+.type asm_scale_i16_vector, %function
+.thumb_func
+asm_scale_i16_vector:
+    push	{r4}
+    add.w	r2, r0, r2, lsl #1
+    nop
+.Lcode_7548:
+    ldrsh.w	r4, [r1], #2
+    mul.w	r4, r3, r4
+    sbfx	r4, r4, #15, #16
+    strh.w	r4, [r0], #2
+    cmp	r0, r2
+    bne.n .Lcode_7548
+    pop	{r4}
+    bx	lr
+
+.section .text.vocoder_common_75,"ax",%progbits
+.balign 2
+.global vocoder_code_7556
+.hidden vocoder_code_7556
+vocoder_code_7556:
+.global asm_vector_energy
+.type asm_vector_energy, %function
+.thumb_func
+asm_vector_energy:
+    push	{r4, r5, r6, r7}
+    mov	r6, r0
+    movs	r0, #0
+    movs	r3, #0
+    ands.w	r4, r2, #1
+    beq.n .Lcode_7566
+    subs	r2, #1
+    ldrsh.w	r7, [r1], #2
+    smlal	r0, r3, r7, r7
+    ble.n .Lcode_7571
+.Lcode_7566:
+    add.w	r2, r1, r2, lsl #1
+.Lcode_7567:
+    ldr.w	r7, [r1], #4
+    smlald	r0, r3, r7, r7
+    cmp	r1, r2
+    bne.n .Lcode_7567
+.Lcode_7571:
+    adds	r4, r0, r0
+    adc.w	r5, r3, r3
+    orrs.w	r3, r4, r5
+    beq.n .Lcode_7606
+    asrs	r2, r5, #31
+    mov	r3, r2
+    eor.w	r0, r2, r4
+    eor.w	r1, r2, r5
+    subs	r0, r0, r2
+    sbc.w	r1, r1, r3
+    uxth	r3, r1
+    cbnz	r3, .Lcode_7592
+    cmp	r0, #0
+    blt.n .Lcode_7609
+    clz	r0, r0
+    subs	r3, r0, #1
+    lsls.w	r0, r4, r3
+    negs	r3, r3
+    str	r3, [r6, #0]
+.Lcode_7590:
+    pop	{r4, r5, r6, r7}
+    bx	lr
+.Lcode_7592:
+    sxth	r3, r3
+    clz	r3, r3
+    rsb	r3, r3, #33
+    rsb	r7, r3, #32
+    sub.w	r1, r3, #32
+    lsls.w	r7, r5, r7
+    lsrs.w	r2, r4, r3
+    asrs.w	r0, r5, r1
+    orrs	r2, r7
+    str	r3, [r6, #0]
+    bics.w	r0, r0, r1, asr #32
+    it	cs
+    movcs	r0, r2
+    b.n .Lcode_7590
+.Lcode_7606:
+    movs	r0, #0
+    str	r0, [r6, #0]
+    b.n .Lcode_7590
+.Lcode_7609:
+    asrs	r5, r5, #1
+    mov.w	r4, r4, rrx
+    movs	r3, #1
+    str	r3, [r6, #0]
+    mov	r0, r4
+    b.n .Lcode_7590
+
+.section .text.vocoder_common_77,"ax",%progbits
+.balign 2
+.global vocoder_code_7622
+.hidden vocoder_code_7622
+vocoder_code_7622:
+.global asm_shift_i16
+.type asm_shift_i16, %function
+.thumb_func
+asm_shift_i16:
+    cmp	r3, #0
+    push	{r4}
+    bne.n .Lcode_7630
+    cmp	r0, r1
+    beq.n .Lcode_7639
+    sxth	r2, r2
+    pop	{r4}
+    b.w vocoder_code_2496
+.Lcode_7630:
+    bgt.n .Lcode_7641
+    negs	r3, r3
+    add.w	r2, r0, r2, lsl #1
+    nop
+.Lcode_7634:
+    ldrsh.w	r4, [r1], #2
+    asrs	r4, r3
+    strh.w	r4, [r0], #2
+    cmp	r0, r2
+    bne.n .Lcode_7634
+.Lcode_7639:
+    pop	{r4}
+    bx	lr
+.Lcode_7641:
+    add.w	r2, r0, r2, lsl #1
+    nop
+.Lcode_7643:
+    ldrsh.w	r4, [r1], #2
+    lsls	r4, r3
+    strh.w	r4, [r0], #2
+    cmp	r0, r2
+    bne.n .Lcode_7643
+    b.n .Lcode_7639
+
+.section .text.vocoder_common_78,"ax",%progbits
+.balign 2
+.global vocoder_code_7649
+.hidden vocoder_code_7649
+vocoder_code_7649:
+.global asm_vector_normalization_shift
+.type asm_vector_normalization_shift, %function
+.thumb_func
+asm_vector_normalization_shift:
+    add.w	r1, r0, r1, lsl #1
+    movs	r3, #0
+    nop
+.Lcode_7652:
+    ldrsh.w	r2, [r0], #2
+    cmp	r2, #0
+    it	lt
+    neglt	r2, r2
+    cmp	r3, r2
+    it	lt
+    movlt	r3, r2
+    cmp	r0, r1
+    bne.n .Lcode_7652
+    cmp.w	r3, #32768
+    bne.n .Lcode_7673
+    movs	r3, #0
+    movt	r3, #32767
+.Lcode_7665:
+    cmp	r3, #0
+    it	lt
+    mvnlt	r3, r3
+    itt	ne
+    clzne	r3, r3
+    subne	r3, #1
+    negs	r0, r3
+    bx	lr
+.Lcode_7673:
+    lsls	r3, r3, #16
+    b.n .Lcode_7665
+
+.section .text.vocoder_common_79,"ax",%progbits
+.balign 2
+.global vocoder_code_7675
+.hidden vocoder_code_7675
+vocoder_code_7675:
+.global asm_normalize_i16_vector
+.type asm_normalize_i16_vector, %function
+.thumb_func
+asm_normalize_i16_vector:
+    stmdb	sp!, {r4, r5, r6, r7, r8, lr}
+    mov	r5, r1
+    mov	r8, r0
+    mov	r1, r2
+    mov	r0, r5
+    mov	r7, r2
+    mov	r6, r3
+    bl vocoder_code_7649
+    cmp	r8, r5
+    it	eq
+    cmpeq	r0, #0
+    mov	r4, r0
+    beq.n .Lcode_7693
+    negs	r3, r0
+    mov	r1, r5
+    mov	r0, r8
+    mov	r2, r7
+    bl vocoder_code_7622
+.Lcode_7693:
+    ldr	r3, [r6, #0]
+    adds	r4, r3, r4
+    str	r4, [r6, #0]
+    ldmia.w	sp!, {r4, r5, r6, r7, r8, pc}
+
+.section .text.vocoder_common_81,"ax",%progbits
+.balign 2
+.global vocoder_code_7720
+.hidden vocoder_code_7720
+vocoder_code_7720:
+.global asm_convert_i32_to_i16_rounded
+.type asm_convert_i32_to_i16_rounded, %function
+.thumb_func
+asm_convert_i32_to_i16_rounded:
+    subs	r1, r3, r1
+    push	{r4, r5, r6, r7}
+    cmp	r1, #0
+    ldr	r7, [sp, #16]
+    ble.n .Lcode_7742
+    nop
+    add.w	r7, r0, r7, lsl #1
+    mvn.w	ip, #2147483648
+    mov.w	r6, #32768
+.Lcode_7729:
+    ldr.w	r4, [r2], #4
+    lsls.w	r3, r4, r1
+    asrs.w	r5, r3, r1
+    cmp	r5, r4
+    it	ne
+    eorne.w	r3, ip, r4, asr #31
+    qadd	r3, r6, r3
+    asrs	r3, r3, #16
+    strh.w	r3, [r0], #2
+    cmp	r0, r7
+    bne.n .Lcode_7729
+.Lcode_7740:
+    pop	{r4, r5, r6, r7}
+    bx	lr
+.Lcode_7742:
+    bne.n .Lcode_7752
+    add.w	r7, r0, r7, lsl #1
+    mov.w	r1, #32768
+.Lcode_7745:
+    ldr.w	r3, [r2], #4
+    qadd	r3, r1, r3
+    asrs	r3, r3, #16
+    strh.w	r3, [r0], #2
+    cmp	r0, r7
+    bne.n .Lcode_7745
+    b.n .Lcode_7740
+.Lcode_7752:
+    negs	r1, r1
+    nop
+    add.w	r7, r0, r7, lsl #1
+.Lcode_7755:
+    ldr.w	r3, [r2], #4
+    asrs	r3, r1
+    add.w	r3, r3, #32768
+    asrs	r3, r3, #16
+    strh.w	r3, [r0], #2
+    cmp	r0, r7
+    bne.n .Lcode_7755
+    b.n .Lcode_7740
+
+.section .text.vocoder_common_83,"ax",%progbits
+.balign 2
+.global vocoder_code_7784
+.hidden vocoder_code_7784
+vocoder_code_7784:
+.global asm_shift_i16_between_exponents
+.type asm_shift_i16_between_exponents, %function
+.thumb_func
+asm_shift_i16_between_exponents:
+    push	{r4}
+    cbz	r2, .Lcode_7796
+    ldr	r4, [sp, #4]
+    subs	r3, r3, r4
+    cmp	r3, #0
+    ble.n .Lcode_7798
+    add.w	r2, r0, r2, lsl #1
+.Lcode_7791:
+    ldrsh.w	r4, [r1], #2
+    lsls	r4, r3
+    strh.w	r4, [r0], #2
+    cmp	r0, r2
+    bne.n .Lcode_7791
+.Lcode_7796:
+    pop	{r4}
+    bx	lr
+.Lcode_7798:
+    negs	r3, r3
+    add.w	r2, r0, r2, lsl #1
+.Lcode_7800:
+    ldrsh.w	r4, [r1], #2
+    asrs	r4, r3
+    strh.w	r4, [r0], #2
+    cmp	r0, r2
+    bne.n .Lcode_7800
+    b.n .Lcode_7796
+
+.section .text.vocoder_common_84,"ax",%progbits
+.balign 2
+.global vocoder_code_7806
+.hidden vocoder_code_7806
+vocoder_code_7806:
+.global asm_saturating_shift_i16
+.type asm_saturating_shift_i16, %function
+.thumb_func
+asm_saturating_shift_i16:
+    push	{r4, r5, r6, r7}
+    ldr	r4, [sp, #16]
+    subs	r3, r3, r4
+    cmp	r3, #0
+    ble.n .Lcode_7827
+    nop
+    add.w	r2, r0, r2, lsl #1
+    mvn.w	r7, #2147483648
+.Lcode_7814:
+    ldrsh.w	r5, [r1], #2
+    lsls	r5, r5, #16
+    lsls.w	r4, r5, r3
+    asrs.w	r6, r4, r3
+    cmp	r6, r5
+    it	ne
+    eorne.w	r4, r7, r5, asr #31
+    asrs	r4, r4, #16
+    strh.w	r4, [r0], #2
+    cmp	r0, r2
+    bne.n .Lcode_7814
+.Lcode_7825:
+    pop	{r4, r5, r6, r7}
+    bx	lr
+.Lcode_7827:
+    negs	r3, r3
+    nop
+    add.w	r2, r0, r2, lsl #1
+.Lcode_7830:
+    ldrsh.w	r4, [r1], #2
+    asrs	r4, r3
+    strh.w	r4, [r0], #2
+    cmp	r0, r2
+    bne.n .Lcode_7830
+    b.n .Lcode_7825
+
+.section .text.vocoder_common_110,"ax",%progbits
+.balign 2
+.global vocoder_code_13469
+.hidden vocoder_code_13469
+vocoder_code_13469:
+.global asm_store_u32
+.type asm_store_u32, %function
+.thumb_func
+asm_store_u32:
+    str	r1, [r0, #0]
+    bx	lr
+
+.section .text.vocoder_common_112,"ax",%progbits
+.balign 2
+.global vocoder_code_13680
+.hidden vocoder_code_13680
+vocoder_code_13680:
+.global asm_adjust_harmonic_index
+.type asm_adjust_harmonic_index, %function
+.thumb_func
+asm_adjust_harmonic_index:
+    stmdb	sp!, {r4, r5, r6, r7, r8, lr}
+    mov.w	lr, r1, lsl #16
+    mov	r5, lr
+    cmp	r5, #0
+    it	lt
+    mvnlt	r5, r5
+    itt	ne
+    clzne	r5, r5
+    subne	r5, #1
+    sxth	r5, r5
+    lsl.w	lr, lr, r5
+    sub	sp, #16
+    mov.w	lr, lr, asr #16
+    rsb	r5, r5, #15
+    mov	r4, r1
+    movs	r1, #8
+    mov	r6, r0
+    mov	r8, r2
+    mov	r7, r3
+    mov.w	r0, #1090519040
+    mov	r3, r5
+    mov	r2, lr
+    add.w	r5, sp, r1
+    str	r5, [sp, #0]
+    bl vocoder_code_6721
+    ldr	r3, [sp, #40]
+    mov	r5, r0
+    ldr	r2, [sp, #8]
+    ldrh	r7, [r6, #0]
+    movw	r3, #65529
+    movt	r3, #65535
+    subs	r3, r3, r2
+    lsls	r0, r7, #17
+    cmp	r3, #0
+    add.w	r0, r0, #65536
+    blt.n .Lcode_13773
+.Lcode_13717:
+    mov.w	r1, #3204448256
+    lsls	r1, r3
+.Lcode_13719:
+    asrs	r0, r0, #16
+    mul.w	r0, r5, r0
+    add.w	r0, r1, r0, lsl #1
+    adds	r1, r2, #7
+    bge.n .Lcode_13729
+    asrs	r0, r3
+.Lcode_13725:
+    add.w	r0, r0, #32768
+    asrs	r0, r0, #16
+    add	sp, #16
+    ldmia.w	sp!, {r4, r5, r6, r7, r8, pc}
+.Lcode_13729:
+    adds	r2, #7
+    lsls	r0, r2
+    b.n .Lcode_13725
+.Lcode_13773:
+    adds	r1, r2, #7
+    mov.w	r4, #3204448256
+    asrs.w	r1, r4, r1
+    b.n .Lcode_13719
+
+.section .text.vocoder_common_113,"ax",%progbits
+.balign 2
+.global vocoder_code_13784
+.hidden vocoder_code_13784
+vocoder_code_13784:
+.global asm_combine_harmonic_indices
+.type asm_combine_harmonic_indices, %function
+.thumb_func
+asm_combine_harmonic_indices:
+    stmdb	sp!, {r4, r5, r6, r7, r8, r9, lr}
+    sub	sp, #28
+    mov	r5, r1
+    ldr	r6, [sp, #64]
+    ldr	r1, [sp, #60]
+    ldr.w	ip, [r5, #8]
+    mov	r4, r2
+    mov	r7, r0
+    ldr	r2, [r2, #8]
+    mov.w	r8, #1
+.Lcode_13799:
+    orr.w	r0, r2, ip
+    tst.w	r0, #1431655765
+    bne.n .Lcode_13860
+    cmp.w	r8, #0
+    beq.n .Lcode_13860
+    tst.w	ip, #2863311530
+    ite	eq
+    moveq	r0, #0
+    movne	r0, #1
+    tst.w	r2, #2863311530
+    ite	eq
+    moveq	r2, #0
+    movne	r2, #1
+    cbnz	r0, .Lcode_13815
+    cmp	r2, #0
+    beq.n .Lcode_13860
+.Lcode_13815:
+    mov	r8, r6
+.Lcode_13821:
+    cmp	r0, #0
+    beq.n .Lcode_13871
+    cmp	r2, #0
+    beq.n .Lcode_13874
+    asrs	r2, r1, #1
+    mov.w	r9, #1
+    lsls	r0, r1, #31
+    lsl.w	r9, r9, r2
+    bpl.n .Lcode_13833
+    movw	r2, #23170
+    mul.w	r9, r2, r9
+    sbfx	r9, r9, #14, #16
+.Lcode_13833:
+    b.n .Lcode_13896
+.Lcode_13860:
+    movs	r3, #0
+    strh	r3, [r4, #14]
+    mov	r0, r3
+    strh	r3, [r5, #14]
+.Lcode_13864:
+    sxth	r0, r0
+    add	sp, #28
+    ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, pc}
+.Lcode_13871:
+    cbnz	r2, .Lcode_13885
+    movs	r0, #1
+    b.n .Lcode_13864
+.Lcode_13874:
+    mov.w	r9, #1
+    strh	r2, [r4, #14]
+    lsl.w	r1, r9, r1
+    mov	r2, r3
+    mov	r0, r7
+    mov	r3, r8
+    str	r6, [sp, #0]
+    bl vocoder_code_13680
+    strh	r0, [r5, #14]
+    mov	r0, r9
+    b.n .Lcode_13864
+.Lcode_13885:
+    mov.w	r9, #1
+    strh	r0, [r5, #14]
+    lsl.w	r1, r9, r1
+    mov	r0, r7
+    ldr	r2, [sp, #56]
+    str	r6, [sp, #0]
+    mov	r3, r8
+    bl vocoder_code_13680
+    strh	r0, [r4, #14]
+    mov	r0, r9
+    b.n .Lcode_13864
+.Lcode_13896:
+    ldrsh.w	r0, [r7]
+    str	r3, [sp, #12]
+    sxth.w	r1, r9
+    bl vocoder_code_6588
+    ldrh	r1, [r7, #0]
+    ldr	r3, [sp, #12]
+    uxth	r2, r0
+    mls	r1, r9, r2, r1
+    sxth	r0, r2
+    cmp	r9, r0
+    uxth	r1, r1
+    strh.w	r2, [sp, #22]
+    strh.w	r1, [sp, #20]
+    it	le
+    addle.w	r2, r9, #4294967295
+    sxth	r1, r1
+    it	le
+    strhle.w	r2, [sp, #22]
+    cmp	r9, r1
+    bgt.n .Lcode_13918
+    add.w	r2, r9, #4294967295
+    strh.w	r2, [sp, #20]
+.Lcode_13918:
+    mov	r2, r3
+    movs	r6, #0
+    mov	r1, r9
+    mov	r3, r8
+    add	r0, sp, #20
+    str	r6, [sp, #0]
+    bl vocoder_code_13680
+    mov	r1, r9
+    strh	r0, [r5, #14]
+    ldr	r2, [sp, #56]
+    str	r6, [sp, #0]
+    add.w	r0, sp, #22
+    mov	r3, r8
+    bl vocoder_code_13680
+    strh	r0, [r4, #14]
+    movs	r0, #1
+    b.n .Lcode_13864
+
+.section .text.vocoder_common_117,"ax",%progbits
+.balign 2
+.global vocoder_code_14066
+.hidden vocoder_code_14066
+vocoder_code_14066:
+.global asm_prepare_extended_frame
+.type asm_prepare_extended_frame, %function
+.thumb_func
+asm_prepare_extended_frame:
+    push	{r3, r4, r5, r6, r7, lr}
+    mov	r5, r1
+    ldrh	r1, [r1, #0]
+    ldrh	r3, [r5, #6]
+    mov	r4, r0
+    ldrh	r0, [r5, #2]
+    strh	r3, [r4, #6]
+    cmp	r1, #1
+    strh	r1, [r4, #0]
+    strh	r0, [r4, #2]
+    mov	r3, r2
+    beq.n .Lcode_14085
+    movs	r3, #0
+    str	r3, [r4, #8]
+    strh.w	r3, [r4, #138]
+    strh	r3, [r4, #14]
+    movs	r3, #0
+    strh.w	r3, [r4, #134]
+    pop	{r3, r4, r5, r6, r7, pc}
+.Lcode_14085:
+    ldrh	r2, [r5, #4]
+    ldrh.w	lr, [r5, #12]
+    ldr	r7, [r5, #8]
+    ldrh	r6, [r5, #14]
+    strh	r2, [r4, #4]
+    add.w	r1, r5, #16
+    sxth	r2, r2
+    strh.w	lr, [r4, #12]
+    strh.w	r3, [r4, #138]
+    add.w	r0, r4, #16
+    str	r7, [r4, #8]
+    strh	r6, [r4, #14]
+    bl vocoder_code_2496
+    ldrh	r2, [r5, #4]
+    sxth	r3, r2
+    adds	r3, #7
+    rsb	r2, r2, #56
+    ldrsh.w	r1, [r5, r3, lsl #1]
+    sxth	r2, r2
+    bl vocoder_code_2535
+    movs	r3, #0
+    strh.w	r3, [r4, #134]
+    pop	{r3, r4, r5, r6, r7, pc}
+
+.section .text.vocoder_common_119,"ax",%progbits
+.balign 4
+.global vocoder_code_14115
+.hidden vocoder_code_14115
+vocoder_code_14115:
+.global asm_quantize_residual_spectrum
+.type asm_quantize_residual_spectrum, %function
+.thumb_func
+asm_quantize_residual_spectrum:
+    stmdb	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, lr}
+    ldrh	r6, [r1, #4]
+    ldrsh.w	r4, [r0, #4]
+    sub	sp, #236
+    sxth	r7, r6
+    str	r1, [sp, #44]
+    mov	r5, r0
+    mov	r1, r7
+    mov.w	r0, #524288
+    str	r6, [sp, #40]
+    str	r3, [sp, #24]
+    str	r7, [sp, #28]
+    str	r2, [sp, #48]
+    bl vocoder_code_6534
+    mov.w	r8, r4, lsl #25
+    smultb	r8, r8, r0
+    ldr	r6, [sp, #44]
+    ldr	r1, [sp, #28]
+    sbfx	r8, r8, #11, #20
+    add.w	r4, r6, #16
+    mov	r3, r8
+    movs	r0, #0
+    add	r6, sp, #56
+    b.n .Lcode_14147
+.Lcode_14139:
+    ldrsh.w	lr, [r5, #16]
+    mov.w	lr, lr, lsl #16
+    mov.w	r2, lr, asr #16
+    subs	r1, #1
+    strh.w	r2, [r6], #2
+    add.w	r0, r0, lr, asr #6
+    add	r3, r8
+    beq.n .Lcode_14174
+.Lcode_14147:
+    asrs	r2, r3, #16
+    cmp	r2, #55
+    it	ge
+    movge	r2, #55
+    ubfx	r7, r3, #1, #15
+    add.w	lr, r2, #7
+    cmp	r2, #0
+    beq.n .Lcode_14139
+    ldrh.w	lr, [r5, lr, lsl #1]
+    smulbb	ip, r7, lr
+    mov.w	ip, ip, lsl #1
+    cmp.w	ip, #2147483648
+    ite	ne
+    rsbne	ip, ip, #0
+    mvneq.w	ip, #2147483648
+    adds	r2, #8
+    sxth.w	lr, lr
+    add.w	lr, ip, lr, lsl #16
+    ldrh.w	ip, [r5, r2, lsl #1]
+    smulbb	ip, r7, ip
+    add.w	lr, lr, ip, lsl #1
+    mov.w	r2, lr, asr #16
+    subs	r1, #1
+    strh.w	r2, [r6], #2
+    add.w	r0, r0, lr, asr #6
+    add	r3, r8
+    bne.n .Lcode_14147
+.Lcode_14174:
+    ldr	r7, [sp, #28]
+    lsls	r1, r7, #25
+    asrs	r1, r1, #16
+    bl vocoder_code_6534
+    movw	r3, #21299
+    smulbb	r5, r0, r3
+    lsls	r5, r5, #1
+    cmp.w	r5, #2147483648
+    beq.w .Lcode_14520
+    negs	r5, r5
+    asrs	r5, r5, #1
+.Lcode_14185:
+    ldr	r6, [sp, #40]
+    add	r3, sp, #56
+    mov.w	sl, #2
+    smlabb	sl, r6, sl, r3
+    movw	r0, #21299
+    mvn.w	r6, #2147483648
+.Lcode_14191:
+    ldrh.w	r1, [r3], #2
+    smlabb	r1, r1, r0, r5
+    lsls	r2, r1, #1
+    cmp.w	r1, r2, asr #1
+    it	ne
+    eorne.w	r2, r6, r1, asr #31
+    asrs	r2, r2, #16
+    cmp	r3, sl
+    strh.w	r2, [r3, #-2]
+    bne.n .Lcode_14191
+    ldr	r7, [sp, #28]
+    ldr	r3, .Lliteral_14428
+    sub.w	r2, r7, #9
+    add	r5, sp, #184
+    ldrsh.w	r2, [r3, r2, lsl #1]
+    add.w	fp, sp, #200
+    mov	r3, r5
+.Lcode_14208:
+    and.w	r1, r2, #15
+    adds	r1, #2
+    str.w	r1, [r3], #4
+    asrs	r2, r2, #4
+    cmp	r3, fp
+    bne.n .Lcode_14208
+    ldr	r7, [sp, #28]
+    add	r6, sp, #168
+    adds	r7, #8
+    str	r7, [sp, #52]
+    str	r6, [sp, #36]
+.Lcode_14222:
+    ldr	r6, [sp, #24]
+    ldr	r7, [sp, #272]
+    ldrsh.w	r2, [r6, #14]
+    ldr	r6, [sp, #276]
+    str	r7, [sp, #8]
+    mov.w	r8, #3
+    movs	r7, #0
+    mov	r1, r8
+    ldr	r3, .Lliteral_14429
+    strh.w	r7, [sp, #168]
+    add.w	r0, sp, #170
+    movs	r7, #9
+    stmia.w	sp, {r7, r8}
+    str	r6, [sp, #12]
+    bl vocoder_code_19490
+    ldr	r7, [sp, #24]
+    ldr	r6, [sp, #272]
+    ldrsh.w	r2, [r7, #16]
+    str	r6, [sp, #8]
+    movs	r7, #4
+    ldr	r6, [sp, #276]
+    ldr	r3, .Lliteral_14430
+    str	r6, [sp, #12]
+    mov.w	lr, #7
+    mov	r1, r7
+    add	r0, sp, #176
+    str.w	lr, [sp]
+    str	r7, [sp, #4]
+    bl vocoder_code_19490
+    ldr	r6, [sp, #24]
+    ldr	r2, .Lliteral_14431
+    str.w	r8, [sp, #228]
+    add.w	r9, r6, #18
+    add	r6, sp, #216
+    str	r6, [sp, #32]
+    mov	r6, r5
+    mov	r8, r4
+    str	r2, [sp, #204]
+    str	r4, [sp, #20]
+    ldr	r2, .Lliteral_14432
+    ldr.w	r4, [r6], #4
+    ldr	r3, .Lliteral_14433
+    str	r2, [sp, #208]
+    subs	r1, r4, #2
+    ldr	r2, .Lliteral_14434
+    str	r3, [sp, #200]
+    movs	r0, #5
+    cmp	r1, #0
+    str	r2, [sp, #212]
+    str	r0, [sp, #216]
+    mov	lr, r0
+    str	r7, [sp, #220]
+    str	r7, [sp, #224]
+    str.w	fp, [sp, #24]
+    ldrsh.w	r2, [r9], #2
+    add.w	r0, r8, #4
+    ble.n .Lcode_14305
+.Lcode_14279:
+    movs	r7, #4
+    str	r7, [sp, #4]
+    ldr	r7, [sp, #272]
+    str.w	lr, [sp]
+    str	r7, [sp, #8]
+    ldr	r7, [sp, #276]
+    cmp	r1, #4
+    it	ge
+    movge	r1, #4
+    str	r7, [sp, #12]
+    bl vocoder_code_19490
+.Lcode_14290:
+    cmp	r6, fp
+    beq.n .Lcode_14314
+.Lcode_14292:
+    ldr	r7, [sp, #24]
+    ldrsh.w	r2, [r9], #2
+    ldr.w	r3, [r7, #4]!
+    add.w	r8, r8, r4, lsl #1
+    str	r7, [sp, #24]
+    ldr.w	r4, [r6], #4
+    ldr	r7, [sp, #32]
+    subs	r1, r4, #2
+    ldr.w	lr, [r7, #4]!
+    cmp	r1, #0
+    str	r7, [sp, #32]
+    add.w	r0, r8, #4
+    bgt.n .Lcode_14279
+.Lcode_14305:
+    ldr	r0, [sp, #272]
+    mov	r1, r2
+    b.w .Lcode_14426
+.Lcode_14314:
+    movs	r1, #8
+    ldr	r0, [sp, #36]
+    ldr	r4, [sp, #20]
+    mov	r2, r1
+    bl vocoder_code_19687
+    ldr	r3, [sp, #36]
+    movw	r6, #23170
+.Lcode_14321:
+    ldrsh.w	r1, [r3]
+    ldrsh.w	r2, [r3, #2]
+    lsls	r1, r1, #15
+    lsls	r2, r2, #15
+    subs	r0, r1, r2
+    smultb	r0, r0, r6
+    adds	r2, r1, r2
+    asrs	r2, r2, #16
+    asrs	r0, r0, #15
+    strh	r2, [r3, #0]
+    strh	r0, [r3, #2]
+    adds	r3, #4
+    cmp	r3, r5
+    bne.n .Lcode_14321
+    ldr	r7, [sp, #36]
+    mov	r6, r4
+    mov	r8, r5
+    mov	r9, r4
+.Lcode_14339:
+    ldrh	r2, [r7, #0]
+    ldr.w	r4, [r8], #4
+    ldrh	r3, [r7, #2]
+    strh	r2, [r6, #0]
+    strh	r3, [r6, #2]
+    mov	r0, r6
+    movs	r2, #6
+    mov	r1, r4
+    bl vocoder_code_19687
+    adds	r7, #4
+    cmp	fp, r8
+    add.w	r6, r6, r4, lsl #1
+    bne.n .Lcode_14339
+    ldr	r0, [sp, #28]
+    movs	r1, #15
+    movs	r2, #5
+    bl vocoder_code_6854
+    ldr	r6, [sp, #48]
+    ldr	r7, [sp, #40]
+    subs	r0, r6, r0
+    smulbb	r0, r7, r0
+    ldr	r6, [sp, #36]
+    mov	r4, r9
+    lsls	r0, r0, #1
+    movs	r3, #0
+.Lcode_14364:
+    ldrsh	r2, [r6, r3]
+    ldr	r1, [r5, r3]
+    adds	r3, #4
+    mul.w	r2, r1, r2
+    cmp	r3, #16
+    sub.w	r0, r0, r2, lsl #1
+    bne.n .Lcode_14364
+    ldr	r1, [sp, #28]
+    bl vocoder_code_6534
+    ldr	r6, [sp, #40]
+    lsls	r0, r0, #16
+    movs	r5, #2
+    smlabb	r5, r6, r5, r4
+    asrs	r0, r0, #1
+    mov	r1, r4
+    mvn.w	r6, #2147483648
+.Lcode_14380:
+    ldrsh.w	r2, [r4], #2
+    add.w	r2, r0, r2, lsl #15
+    lsls	r3, r2, #1
+    cmp.w	r2, r3, asr #1
+    it	ne
+    eorne.w	r3, r6, r2, asr #31
+    asrs	r3, r3, #16
+    cmp	r4, r5
+    strh.w	r3, [r4, #-2]
+    bne.n .Lcode_14380
+    mov.w	r4, #34816
+    add	r0, sp, #56
+    mvn.w	r6, #2147483648
+    movt	r4, #65535
+    movw	r5, #30719
+.Lcode_14395:
+    ldrsh.w	r2, [r0], #2
+    ldrsh.w	r3, [r1], #2
+    lsls	r2, r2, #15
+    add.w	r2, r2, r3, lsl #15
+    lsls	r3, r2, #1
+    cmp.w	r2, r3, asr #1
+    it	ne
+    eorne.w	r3, r6, r2, asr #31
+    asrs	r2, r3, #16
+    cmp	r2, r4
+    it	lt
+    movlt	r2, r4
+    cmp	r2, r5
+    it	ge
+    movge	r2, r5
+    uxth	r2, r2
+    cmp	r0, sl
+    strh.w	r2, [r1, #-2]
+    bne.n .Lcode_14395
+    ldr	r7, [sp, #44]
+    ldr	r6, [sp, #52]
+    add.w	r3, r7, r6, lsl #1
+    ldr	r7, [sp, #28]
+    rsbs	r1, r7, #56
+    beq.n .Lcode_14424
+    add.w	r1, r3, r1, lsl #1
+.Lcode_14421:
+    strh.w	r2, [r3], #2
+    cmp	r3, r1
+    bne.n .Lcode_14421
+.Lcode_14424:
+    add	sp, #236
+    ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, pc}
+.Lcode_14426:
+    bl vocoder_code_14920
+    b.n .Lcode_14290
+.Lliteral_14428:
+    .word vocoder_data_19899
+.Lliteral_14429:
+    .word vocoder_data_19897
+.Lliteral_14430:
+    .word vocoder_data_19896
+.Lliteral_14431:
+    .word vocoder_data_19894
+.Lliteral_14432:
+    .word vocoder_data_19893
+.Lliteral_14433:
+    .word vocoder_data_19895
+.Lliteral_14434:
+    .word vocoder_data_19892
+.Lcode_14520:
+    mvn.w	r5, #3221225472
+    b.n .Lcode_14185
+
+.section .text.vocoder_common_120,"ax",%progbits
+.balign 2
+.global vocoder_code_14522
+.hidden vocoder_code_14522
+vocoder_code_14522:
+.global asm_quantize_spectral_frame
+.type asm_quantize_spectral_frame, %function
+.thumb_func
+asm_quantize_spectral_frame:
+    stmdb	sp!, {r4, r5, r6, r7, r8, r9, lr}
+    mov	r4, r1
+    mov	lr, r1
+    sub	sp, #28
+    ldrsh.w	r1, [lr], #16
+    ldrsh.w	ip, [r4, #4]
+    ldrsh.w	r8, [r2, #12]
+    ldr.w	r9, [sp, #56]
+    str.w	r8, [sp, #4]
+    mov	r7, r3
+    mov	r5, r2
+    mov	r6, r0
+    mov	r2, lr
+    mov	r3, ip
+    add.w	lr, r0, #132
+    add.w	r0, sp, #22
+    str.w	r9, [sp, #12]
+    str.w	lr, [sp]
+    str	r7, [sp, #8]
+    bl vocoder_code_19737
+    ldrsh.w	r2, [sp, #22]
+    mov	r0, r6
+    mov	r1, r4
+    mov	r3, r5
+    stmia.w	sp, {r7, r9}
+    bl vocoder_code_14115
+    add	sp, #28
+    ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, pc}
+
+.section .text.vocoder_common_122,"ax",%progbits
+.balign 2
+.global vocoder_code_14920
+.hidden vocoder_code_14920
+vocoder_code_14920:
+.global asm_read_bits_cursor
+.type asm_read_bits_cursor, %function
+.thumb_func
+asm_read_bits_cursor:
+    push	{r3, r4, r5, lr}
+    mov	r4, r0
+    ldr	r0, [r0, #0]
+    mov	r5, r1
+    bl vocoder_code_5752
+    ldr	r3, [r4, #0]
+    add.w	r5, r3, r5, lsl #1
+    str	r5, [r4, #0]
+    pop	{r3, r4, r5, pc}
+
+.section .text.vocoder_common_162,"ax",%progbits
+.balign 2
+.global vocoder_code_19386
+.hidden vocoder_code_19386
+vocoder_code_19386:
+.global asm_spread_two_bit_fields
+.type asm_spread_two_bit_fields, %function
+.thumb_func
+asm_spread_two_bit_fields:
+    movs	r3, #0
+    stmdb	sp!, {r4, r5, r6, r7, r8, r9, sl}
+    asrs	r5, r2, #16
+    movs	r4, #30
+    mov	r8, r3
+.Lcode_19391:
+    subs	r6, r4, #2
+    and.w	ip, r2, #3
+    and.w	r7, r5, #3
+    lsl.w	sl, ip, r4
+    lsl.w	r9, r7, r4
+    lsl.w	ip, ip, r6
+    subs	r4, #4
+    lsls.w	r6, r7, r6
+    orr.w	ip, sl, ip
+    orr.w	r6, r9, r6
+    asrs	r2, r2, #2
+    asrs	r5, r5, #2
+    cmn.w	r4, #2
+    orr.w	r8, r8, ip
+    orr.w	r3, r3, r6
+    bne.n .Lcode_19391
+    str.w	r8, [r0]
+    str	r3, [r1, #0]
+    ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl}
+    bx	lr
+
+.section .text.vocoder_common_163,"ax",%progbits
+.balign 2
+.global vocoder_code_19411
+.hidden vocoder_code_19411
+vocoder_code_19411:
+.global asm_harmonic_count
+.type asm_harmonic_count, %function
+.thumb_func
+asm_harmonic_count:
+    push	{r4, lr}
+    mov	r4, r0
+    movw	r0, #45980
+    movt	r0, #3
+    mov	r1, r4
+    bl vocoder_code_6588
+    sxth	r0, r0
+    lsls	r3, r0, #1
+    mla	r3, r3, r4, r4
+    cmp.w	r3, #524288
+    bge.n .Lcode_19430
+.Lcode_19422:
+    cmp	r0, #56
+    ble.n .Lcode_19426
+    movs	r0, #56
+    pop	{r4, pc}
+.Lcode_19426:
+    cmp	r0, #9
+    it	lt
+    movlt	r0, #9
+    pop	{r4, pc}
+.Lcode_19430:
+    mov.w	r0, #524288
+    mov	r1, r4
+    bl vocoder_code_6588
+    lsls	r0, r0, #16
+    sub.w	r0, r0, #65536
+    asrs	r0, r0, #17
+    b.n .Lcode_19422
+
+.section .text.vocoder_common_164,"ax",%progbits
+.balign 2
+.global vocoder_code_19437
+.hidden vocoder_code_19437
+vocoder_code_19437:
+.global asm_decode_pitch
+.type asm_decode_pitch, %function
+.thumb_func
+asm_decode_pitch:
+    cmn.w	r2, #4096
+    push	{r3, r4, r5, lr}
+    mov	r4, r1
+    mvn.w	r1, #3
+    bge.n .Lcode_19447
+.Lcode_19442:
+    add.w	r2, r2, #4096
+    sxth	r2, r2
+    adds	r1, #1
+    cmn.w	r2, #4096
+    blt.n .Lcode_19442
+.Lcode_19447:
+    add.w	r5, r2, r2, lsl #2
+    rsb	r5, r5, r5, lsl #6
+    asrs	r5, r5, #12
+    add.w	r5, r5, #1808
+    adds	r5, #11
+    uxth	r5, r5
+    smulbb	r5, r2, r5
+    asrs	r5, r5, #12
+    add.w	r5, r5, #7872
+    uxth	r5, r5
+    smulbb	r5, r2, r5
+    asrs	r5, r5, #12
+    add.w	r5, r5, #22528
+    adds	r5, #185
+    uxth	r5, r5
+    smulbb	r2, r2, r5
+    ubfx	r2, r2, #12, #16
+    eor.w	r2, r2, #32768
+    sxth	r2, r2
+    asrs.w	r1, r2, r1
+    uxth	r1, r1
+    sxth	r2, r1
+    movw	r5, #4216
+    cmp	r2, r5
+    ble.n .Lcode_19483
+    movw	r5, #27594
+    cmp	r2, r5
+    ble.n .Lcode_19478
+    cbnz	r3, .Lcode_19478
+    mov	r1, r5
+    mov	r2, r5
+.Lcode_19478:
+    strh	r1, [r0, #0]
+    mov	r0, r2
+    bl vocoder_code_19411
+    strh	r0, [r4, #0]
+    pop	{r3, r4, r5, pc}
+.Lcode_19483:
+    movw	r1, #4217
+    mov	r2, r1
+    strh	r1, [r0, #0]
+    mov	r0, r2
+    bl vocoder_code_19411
+    strh	r0, [r4, #0]
+    pop	{r3, r4, r5, pc}
+
+.section .text.vocoder_common_165,"ax",%progbits
+.balign 2
+.global vocoder_code_19490
+.hidden vocoder_code_19490
+vocoder_code_19490:
+.global asm_vector_quantize_i16
+.type asm_vector_quantize_i16, %function
+.thumb_func
+asm_vector_quantize_i16:
+    stmdb	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, lr}
+    sub	sp, #28
+    mov	r4, r0
+    ldr	r7, [sp, #64]
+    ldr	r6, [sp, #68]
+    cmp	r7, r2
+    mov	r5, r1
+    mov	r8, r3
+    ble.n .Lcode_19502
+    subs	r7, r7, r2
+    lsls	r6, r7
+    mov	r7, r2
+.Lcode_19502:
+.Lcode_19521:
+    ldr	r0, [sp, #72]
+    mov	r1, r7
+    bl vocoder_code_14920
+    mov	r9, r0
+.Lcode_19525:
+    mul.w	r6, r6, r9
+    add.w	r8, r8, r6, lsl #1
+    add.w	r5, r4, r5, lsl #1
+.Lcode_19528:
+    ldrh.w	r3, [r8], #2
+    strh.w	r3, [r4], #2
+    cmp	r4, r5
+    bne.n .Lcode_19528
+    mov	r0, r9
+    add	sp, #28
+    ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, pc}
+
+.section .text.vocoder_common_166,"ax",%progbits
+.balign 4
+.global vocoder_code_19687
+.hidden vocoder_code_19687
+vocoder_code_19687:
+.global asm_cosine_transform
+.type asm_cosine_transform, %function
+.thumb_func
+asm_cosine_transform:
+    stmdb	sp!, {r4, r5, r6, r7, r8, r9, lr}
+    mov	r6, r0
+    sub	sp, #116
+    ldrh	r0, [r0, #0]
+    cmp	r2, r1
+    ite	lt
+    movlt	r5, r2
+    movge	r5, r1
+    cmp	r5, #1
+    mov	r4, r1
+    strh.w	r0, [sp]
+    ble.n .Lcode_19705
+    add.w	r0, sp, #2
+    adds	r1, r6, #2
+    subs	r2, r5, #1
+    movs	r3, #1
+    bl vocoder_code_7622
+    ldrh.w	r0, [sp]
+.Lcode_19705:
+    ldr	r3, .Lliteral_19735
+    ldr.w	r8, .Lliteral_19736
+    ldrsh.w	r9, [r3, r4, lsl #1]
+    add	r3, sp, #0
+    mov.w	ip, r9, asr #1
+    add.w	r4, r6, r4, lsl #1
+    add.w	r5, r3, r5, lsl #1
+.Lcode_19712:
+    add.w	r2, sp, #2
+    movs	r3, #64
+    movs	r1, #0
+    b.n .Lcode_19717
+.Lcode_19716:
+    ldrh.w	r0, [r2], #2
+.Lcode_19717:
+    ubfx	r7, r3, #7, #9
+    cmp	r2, r5
+    ldrh.w	r7, [r8, r7, lsl #1]
+    smulbb	r0, r7, r0
+    add	r3, ip
+    add.w	r1, r1, r0, lsl #1
+    bne.n .Lcode_19716
+    add.w	r1, r1, #32768
+    asrs	r1, r1, #16
+    strh.w	r1, [r6], #2
+    cmp	r6, r4
+    beq.n .Lcode_19733
+    add	ip, r9
+    sxth.w	ip, ip
+    ldrh.w	r0, [sp]
+    b.n .Lcode_19712
+.Lcode_19733:
+    add	sp, #116
+    ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, pc}
+    .byte 0x00
+    .byte 0xbf
+.Lliteral_19735:
+    .word vocoder_data_20714
+.Lliteral_19736:
+    .word vocoder_data_19902
+
+.section .text.vocoder_common_167,"ax",%progbits
+.balign 4
+.global vocoder_code_19737
+.hidden vocoder_code_19737
+vocoder_code_19737:
+.global asm_quantize_log_average
+.type asm_quantize_log_average, %function
+.thumb_func
+asm_quantize_log_average:
+    stmdb	sp!, {r4, r5, r6, r7, r8, r9, sl, lr}
+    sub	sp, #16
+    add	r5, sp, #48
+    ldr	r6, [sp, #60]
+    ldmia.w	r5, {r5, r8, r9}
+    mov	r4, r0
+    mov	r7, r1
+    mov	sl, r3
+    movs	r1, #1
+    mov	r2, r8
+    ldr	r3, .Lliteral_19830
+    str.w	r8, [sp]
+    str	r1, [sp, #4]
+    str.w	r9, [sp, #8]
+    str	r6, [sp, #12]
+    bl vocoder_code_19490
+    cmp	r7, #2
+    beq.n .Lcode_19814
+.Lcode_19756:
+    ldrsh.w	r3, [r5]
+    ldrsh.w	r2, [r4]
+    lsls	r3, r3, #15
+    add.w	r3, r3, r2, lsl #16
+    asrs	r3, r3, #16
+    cmp.w	r3, #26624
+    it	ge
+    movge.w	r3, #26624
+    uxth	r3, r3
+    strh	r3, [r4, #0]
+.Lcode_19766:
+    strh	r3, [r5, #0]
+.Lcode_19767:
+    add	sp, #16
+    ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, pc}
+.Lcode_19814:
+    ldrsh.w	r3, [r4]
+    sub.w	r3, r3, #4096
+    uxth	r3, r3
+    strh	r3, [r4, #0]
+    ldrsh.w	r2, [r5]
+    lsls	r2, r2, #15
+    add.w	r3, r2, r3, lsl #16
+    asrs	r3, r3, #16
+    cmp.w	r3, #26624
+    it	ge
+    movge.w	r3, #26624
+    uxth	r3, r3
+    cmp	r7, #2
+    strh	r3, [r4, #0]
+    beq.n .Lcode_19767
+    b.n .Lcode_19766
+.Lliteral_19830:
+    .word vocoder_data_20748
+
+.section .text.vocoder_common_218,"ax",%progbits
+.balign 4
+.global vocoder_data_20778
+.hidden vocoder_data_20778
+vocoder_data_20778:
+    .word 0x2e2f3031
+    .word 0x002d2d2d
+    .word 0x7f399438
+    .word 0x2c8bdecf
+.global vocoder_data_20780
+.hidden vocoder_data_20780
+vocoder_data_20780:
+    .word 0x00006488
+    .word 0xffff9b78
+.global vocoder_data_20781
+.hidden vocoder_data_20781
+vocoder_data_20781:
+    .byte 0xfe
+    .byte 0xff
+    .byte 0xff
+    .byte 0x00
+    .word 0x00000000
+    .word 0x00003232
+    .word 0x00006162
+    .word 0x00006163
+    .word 0x00003332
+
+.section .text.vocoder_rx_5,"ax",%progbits
+.balign 2
 .global asm_decode_wav
 .type asm_decode_wav, %function
 .thumb_func
@@ -81,9 +2751,6 @@ asm_decode_wav:
     bl vocoder_code_5850
     uxth.w	r0, r9
     b.n .Lcode_2381
-    .byte 0x00
-    .byte 0xbf
-
 
 .section .text.vocoder_rx_29,"ax",%progbits
 .balign 4
@@ -264,7 +2931,7 @@ asm_decode_and_prepare_frame:
     .word vocoder_data_20778
 
 .section .text.vocoder_rx_30,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_5367
 .hidden vocoder_code_5367
 vocoder_code_5367:
@@ -333,11 +3000,9 @@ asm_spread_spectral_peak:
 .Lcode_5422:
     ldmia.w	sp!, {r4, r5, r6, r7, r8}
     bx	lr
-    .byte 0x00
-    .byte 0xbf
 
 .section .text.vocoder_rx_31,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_5424
 .hidden vocoder_code_5424
 vocoder_code_5424:
@@ -632,9 +3297,8 @@ asm_initialize_spectral_frame:
 .Lliteral_5751:
     .word vocoder_data_20708
 
-
 .section .text.vocoder_rx_37,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_5780
 .hidden vocoder_code_5780
 vocoder_code_5780:
@@ -694,7 +3358,7 @@ asm_generate_voicing_flags:
     pop	{r4, pc}
 
 .section .text.vocoder_rx_38,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_5825
 .hidden vocoder_code_5825
 vocoder_code_5825:
@@ -728,9 +3392,8 @@ asm_copy_frame_record:
     ldmia.w	sp!, {r4, r5, r6, r7, r8}
     b.w vocoder_code_2496
 
-
 .section .text.vocoder_rx_39,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_5850
 .hidden vocoder_code_5850
 vocoder_code_5850:
@@ -1226,11 +3889,9 @@ asm_synthesize_audio_frame:
     cmp	r3, #0
     ble.w .Lcode_6180
     b.n .Lcode_6154
-    .byte 0x00
-    .byte 0xbf
 
 .section .text.vocoder_rx_40,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_6302
 .hidden vocoder_code_6302
 vocoder_code_6302:
@@ -1411,9 +4072,8 @@ asm_decode_frame_record:
     movs	r7, #2
     b.n .Lcode_6342
 
-
 .section .text.vocoder_rx_41,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_6459
 .hidden vocoder_code_6459
 vocoder_code_6459:
@@ -1500,9 +4160,8 @@ asm_move_active_harmonic:
     asrs	r0, r2
     b.n .Lcode_6511
 
-
 .section .text.vocoder_rx_55,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_6971
 .hidden vocoder_code_6971
 vocoder_code_6971:
@@ -1528,9 +4187,8 @@ asm_sqrt_scaled:
     add	sp, #8
     pop	{r4, pc}
 
-
 .section .text.vocoder_rx_73,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_7521
 .hidden vocoder_code_7521
 vocoder_code_7521:
@@ -1568,7 +4226,7 @@ asm_multiply_i16_between_exponents:
     b.n .Lcode_7534
 
 .section .text.vocoder_rx_118,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_14108
 .hidden vocoder_code_14108
 vocoder_code_14108:
@@ -1584,8 +4242,6 @@ asm_increment_counter_100:
     strh.w	r3, [r0, #134]
 .Lcode_14114:
     bx	lr
-    .byte 0x00
-    .byte 0xbf
 
 .section .text.vocoder_rx_123,"ax",%progbits
 .balign 4
@@ -1620,7 +4276,7 @@ asm_decode_spread_codeword:
     .word vocoder_data_20695
 
 .section .text.vocoder_rx_124,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_14949
 .hidden vocoder_code_14949
 vocoder_code_14949:
@@ -1850,7 +4506,7 @@ asm_adjust_harmonic_samples:
     b.n .Lcode_14999
 
 .section .text.vocoder_rx_125,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_15159
 .hidden vocoder_code_15159
 vocoder_code_15159:
@@ -1908,7 +4564,7 @@ asm_resample_step_q16:
     pop	{r3, r4, r5, pc}
 
 .section .text.vocoder_rx_126,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_15203
 .hidden vocoder_code_15203
 vocoder_code_15203:
@@ -1975,11 +4631,9 @@ asm_resample_spectrum:
 .Lcode_15254:
     add	sp, #124
     pop	{r4, r5, r6, r7, pc}
-    .byte 0x00
-    .byte 0xbf
 
 .section .text.vocoder_rx_127,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_15256
 .hidden vocoder_code_15256
 vocoder_code_15256:
@@ -2147,8 +4801,6 @@ asm_interpolate_frame_state:
     mvn.w	r2, #3
     bl vocoder_code_6971
     b.n .Lcode_15285
-    .byte 0x00
-    .byte 0xbf
 
 .section .text.vocoder_rx_128,"ax",%progbits
 .balign 4
@@ -2260,7 +4912,7 @@ asm_decode_spectral_frame_block:
     .word vocoder_data_20707
 
 .section .text.vocoder_rx_129,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_15489
 .hidden vocoder_code_15489
 vocoder_code_15489:
@@ -2300,7 +4952,7 @@ asm_decode_pitch_parameters:
     b.w vocoder_code_19437
 
 .section .text.vocoder_rx_130,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_15518
 .hidden vocoder_code_15518
 vocoder_code_15518:
@@ -2418,8 +5070,6 @@ vocoder_code_15563:
 .Lcode_15611:
     mov	r1, r6
     b.n .Lcode_15583
-    .byte 0x00
-    .byte 0xbf
 
 .section .text.vocoder_rx_131,"ax",%progbits
 .balign 4
@@ -3059,8 +5709,6 @@ asm_synthesize_excitation_frame:
 .Lcode_16182:
     mov	r9, r6
     b.n .Lcode_15951
-    .byte 0x00
-    .byte 0xbf
 
 .section .text.vocoder_rx_133,"ax",%progbits
 .balign 4
@@ -3338,7 +5986,7 @@ asm_build_inverse_spectrum:
     .word vocoder_data_19902
 
 .section .text.vocoder_rx_135,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_16416
 .hidden vocoder_code_16416
 vocoder_code_16416:
@@ -3520,7 +6168,7 @@ asm_synthesize_interpolated_segment:
     b.n .Lcode_16490
 
 .section .text.vocoder_rx_136,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_16577
 .hidden vocoder_code_16577
 vocoder_code_16577:
@@ -3747,7 +6395,7 @@ asm_synthesize_harmonic_series:
     ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, pc}
 
 .section .text.vocoder_rx_137,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_16787
 .hidden vocoder_code_16787
 vocoder_code_16787:
@@ -4945,9 +7593,8 @@ asm_apply_adaptive_spectral_attenuation:
 .Lliteral_17876:
     .word vocoder_data_19902
 
-
 .section .text.vocoder_rx_168,"ax",%progbits
-.balign 4
+.balign 2
 .global vocoder_code_19831
 .hidden vocoder_code_19831
 vocoder_code_19831:
@@ -4976,9 +7623,6 @@ asm_copy_frame_state:
     strh	r4, [r3, #12]
     pop	{r4, r5, r6, r7}
     b.w vocoder_code_2496
-    .byte 0x00
-    .byte 0xbf
-
 
 .section .text.vocoder_rx_217,"ax",%progbits
 .balign 4
@@ -4994,5 +7638,142 @@ vocoder_data_20766:
     .word 0x04cb0588
     .word 0x03c9043b
 
+.section .rodata.vocoder_data_19908,"a",%progbits
+.balign 4
+.global vocoder_data_19908
+.hidden vocoder_data_19908
+vocoder_data_19908:
+    .word 0x714be676
+    .word 0x5a82283f
+
+.section .rodata.vocoder_data_19912,"a",%progbits
+.balign 4
+.global vocoder_data_19912
+.hidden vocoder_data_19912
+vocoder_data_19912:
+    .word 0x4ecb5762
+    .word 0x7aff71ac
+    .word 0x400058b9
+
+.section .rodata.vocoder_data_19918,"a",%progbits
+.balign 4
+.global vocoder_data_19918
+.hidden vocoder_data_19918
+vocoder_data_19918:
+    .word 0xa3ac5a82
+    .word 0xa3ac570d
+    .word 0xc000414a
+
+.section .rodata.vocoder_data_20708,"a",%progbits
+.balign 4
+.global vocoder_data_20708
+.hidden vocoder_data_20708
+vocoder_data_20708:
+    .word 0x06cc08cc
+    .word 0x16660199
+    .word 0x0a00fb34
+    .word 0xf9340c00
+    .word 0x0400f667
+    .word 0x09330ad0
+    .word 0x04000399
+    .word 0x0400fd9a
+    .word 0x0399fa00
+    .word 0x14000466
+    .word 0x08000399
+    .word 0xfccd0666
+    .word 0x09990000
+    .word 0x1c000d99
+    .word 0x08cc0400
+    .word 0xfc000000
+    .word 0x04000266
+    .word 0xff340199
+
+.section .rodata.vocoder_data_20709,"a",%progbits
+.balign 4
+.global vocoder_data_20709
+.hidden vocoder_data_20709
+vocoder_data_20709:
+    .word 0x0704110c
+    .word 0x1108130a
+    .word 0x07040b07
+    .word 0x110c150b
+    .word 0x07040b07
+    .word 0x11080e06
+    .word 0x0704170c
+    .word 0x0b070907
+    .word 0x0704110c
+    .word 0x0f071109
+    .word 0x07040b07
+    .word 0x0e0a130a
+    .word 0x0e080b07
+    .word 0x11080e06
+    .word 0x0e08150b
+    .word 0x0b070907
+    .word 0x07060504
+    .word 0x07050504
+
+.section .rodata.vocoder_data_20710,"a",%progbits
+.balign 4
+.global vocoder_data_20710
+.hidden vocoder_data_20710
+vocoder_data_20710:
+    .word 0x2c691419
+    .word 0x164611ec
+    .word 0x31121c26
+    .word 0x123111f7
+    .word 0x36461f20
+    .word 0x189d1dcd
+    .word 0x3bf8122d
+    .word 0x22652267
+    .word 0x269b117e
+    .word 0x1623115d
+    .word 0x2abb1886
+    .word 0x13221155
+    .word 0x17c01b1c
+    .word 0x158219ff
+    .word 0x1a30115d
+    .word 0x1e141df4
+    .word 0x12221679
+    .word 0x11ec1f3b
+
+.section .rodata.vocoder_data_20748,"a",%progbits
+.balign 4
+.global vocoder_data_20748
+.hidden vocoder_data_20748
+vocoder_data_20748:
+    .word 0xfaa4f000
+    .word 0x054f0262
+    .word 0x0b81084b
+    .word 0x11d20f1e
+    .word 0x155713d3
+    .word 0x17251659
+    .word 0x191b182a
+    .word 0x1a9419e6
+    .word 0x1c931b75
+    .word 0x1e841d92
+    .word 0x202e1f5e
+    .word 0x21d320fd
+    .word 0x245922f6
+    .word 0x26ca25a9
+    .word 0x2a9c2874
+    .word 0x36fe2e38
+
+.section .rodata.vocoder_data_20749,"a",%progbits
+.balign 4
+.global vocoder_data_20749
+.hidden vocoder_data_20749
+vocoder_data_20749:
+    .word 0x15141415
+    .word 0x14141415
+    .word 0x16161515
+    .word 0x15161616
+    .word 0x00000015
+    .word 0x14141415
+    .word 0x15151414
+    .word 0x15151616
+    .word 0x15161616
+    .word 0x00000015
+    .word 0x00ea833e
+    .word 0x000b000b
 
 .section .note.GNU-stack,"",%progbits
