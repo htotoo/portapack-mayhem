@@ -996,6 +996,14 @@ set(MODE_CPPSRC
 )
 DeclareTargets(PIRA iridium_rx)
 
+### ORBCOMM RX
+
+set(MODE_CPPSRC
+	proc_orbcomm_rx.cpp
+	orbcomm_dsp.cpp
+)
+DeclareTargets(PORB orbcomm_rx)
+
 set(MODE_FLAGS "-O3")
 
 

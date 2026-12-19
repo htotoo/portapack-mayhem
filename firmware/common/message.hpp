@@ -47,6 +47,7 @@
 #include "gsm_defs.hpp"
 #include "lte_defs.hpp"
 #include "iridium_defs.hpp"
+#include "orbcomm_defs.hpp"
 
 #include "utility.hpp"
 
@@ -206,6 +207,9 @@ class Message {
         IridiumRxConfigure = 144,
         IridiumIra = 145,
         IridiumTelemetry = 146,
+        OrbcommRxConfigure = 147,
+        OrbcommPacket = 148,
+        OrbcommTelemetry = 149,
         MAX
     };
 
@@ -2776,5 +2780,59 @@ struct IridiumTelemetryMessage : public Message {
     uint16_t tune_gen;
     int8_t rssi_dbm;
     int8_t peak_rssi_dbm;
+};
+
+struct OrbcommRxConfigureMessage : public Message {
+    constexpr OrbcommRxConfigureMessage(
+        int8_t squelch_dbm = -112,
+        uint16_t tune_gen = 0u,
+        bool reset_sync = true)
+        : Message(Message::ID::OrbcommRxConfigure),
+          tune_gen(tune_gen),
+          squelch_dbm(squelch_dbm),
+          reset_sync(reset_sync) {}
+
+    uint16_t tune_gen;
+    int8_t squelch_dbm;
+    bool reset_sync;
+};
+
+struct OrbcommPacketMessage : public Message {
+    constexpr OrbcommPacketMessage(
+        const orbcomm::Packet& pkt = {},
+        uint16_t tune_gen = 0u)
+        : Message(Message::ID::OrbcommPacket),
+          pkt(pkt),
+          tune_gen(tune_gen) {}
+
+    orbcomm::Packet pkt;
+    uint16_t tune_gen;
+};
+
+struct OrbcommTelemetryMessage : public Message {
+    constexpr OrbcommTelemetryMessage(
+        int32_t doppler_hz = 0,
+        uint16_t pkts_ok = 0u,
+        uint16_t pkts_bad = 0u,
+        uint16_t tune_gen = 0u,
+        int8_t rssi_dbm = -120,
+        int8_t snr_db = 0,
+        uint8_t locked = 0u)
+        : Message(Message::ID::OrbcommTelemetry),
+          doppler_hz(doppler_hz),
+          pkts_ok(pkts_ok),
+          pkts_bad(pkts_bad),
+          tune_gen(tune_gen),
+          rssi_dbm(rssi_dbm),
+          snr_db(snr_db),
+          locked(locked) {}
+
+    int32_t doppler_hz;
+    uint16_t pkts_ok;
+    uint16_t pkts_bad;
+    uint16_t tune_gen;
+    int8_t rssi_dbm;
+    int8_t snr_db;
+    uint8_t locked;
 };
 #endif /*__MESSAGE_H__*/

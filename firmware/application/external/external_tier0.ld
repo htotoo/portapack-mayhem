@@ -133,6 +133,7 @@ MEMORY
     ram_external_app_gsm_rx                (rwx) : org = 0xAE1C0000, len = 32k
     ram_external_app_lte_rx                (rwx) : org = 0xAE1D0000, len = 32k
     ram_external_app_iridium_rx            (rwx) : org = 0xAE1E0000, len = 32k
+    ram_external_app_orbcomm_rx            (rwx) : org = 0xAE1F0000, len = 32k
 }
 
 SECTIONS
@@ -796,4 +797,10 @@ SECTIONS
         KEEP(*(.external_app.app_iridium_rx.application_information));
         */external/iridium_rx/*(*ui*external_app*iridium_rx*);
     } > ram_external_app_iridium_rx
+
+    .external_app_orbcomm_rx : ALIGN(4) SUBALIGN(4)
+    {
+        KEEP(*(.external_app.app_orbcomm_rx.application_information));
+        */external/orbcomm_rx/*(*ui*external_app*orbcomm_rx*);
+    } > ram_external_app_orbcomm_rx
 }
