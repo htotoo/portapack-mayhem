@@ -50,15 +50,17 @@ uint8_t gf_mul(uint8_t a, uint8_t b) {
 bool linear_decode(uint32_t received, const uint16_t* parity_rows, unsigned k, unsigned pbits, unsigned max_err, unsigned& best_val) {
     unsigned best_dist = 32u;
     const unsigned limit = 1u << k;
-    for (unsigned v = 0; v < limit; ++v) {
-        uint32_t word = v << pbits;
-        for (unsigned i = 0; i < k; ++i)
-            if ((v >> (k - 1u - i)) & 1u) word ^= parity_rows[i];
-        const unsigned dist = static_cast<unsigned>(__builtin_popcount(received ^ word));
+    // Walk the codebook in Gray code order: one row changes per step.
+    uint32_t diff = received;
+    for (unsigned n = 0;;) {
+        const unsigned dist = static_cast<unsigned>(__builtin_popcount(diff));
         if (dist < best_dist) {
             best_dist = dist;
-            best_val = v;
+            best_val = n ^ (n >> 1);
         }
+        if (++n == limit) break;
+        const unsigned bit = static_cast<unsigned>(__builtin_ctz(n));
+        diff ^= (1u << (pbits + bit)) ^ parity_rows[k - 1u - bit];
     }
     return best_dist <= max_err;
 }

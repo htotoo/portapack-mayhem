@@ -89,7 +89,6 @@ class PhyRx {
         uint32_t burst_first_sample;
         uint32_t burst_last_sample;
         float timing_offset;
-        float timing_drift;
     };
 
     struct TimeslotTracker {
@@ -100,16 +99,14 @@ class PhyRx {
         uint8_t failures;
         SyncFit fit;
         float timing_offset;
-        float timing_drift;
     };
 
     float ring_at(uint32_t sample_index, float offset) const;
-    float sample_burst_eye(uint32_t first, float timing_offset, float drift, const SyncFit& fit, Burst* out, bool skip_sync) const;
-    bool fit_sync(uint32_t first_sync_sample, float offset, float drift, uint8_t kind, SyncFit& fit) const;
+    float sample_burst_eye(uint32_t first, float timing_offset, const SyncFit& fit, Burst& out) const;
+    bool fit_sync(uint32_t first_sync_sample, float offset, uint8_t kind, SyncFit& fit) const;
     void detect_sync(uint32_t sample_index);
     void accept_sync(uint8_t kind, const SyncFit& fit, uint32_t first_symbol_sample);
     void refine_sync_timing(PendingBurst& pb);
-    void refine_burst_drift(PendingBurst& pb);
     void emit_ready_bursts(uint32_t current_sample);
     void emit_tracked_bursts(uint32_t current_sample);
 
