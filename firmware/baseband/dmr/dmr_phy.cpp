@@ -31,15 +31,11 @@ constexpr float PI_F = 3.14159265358979323846f;
 constexpr float HALF_PI_F = 1.57079632679489661923f;
 constexpr float HZ_PER_RAD = SAMPLE_RATE_HZ / (2.0f * PI_F);
 
-constexpr float SYNC_THRESHOLD = 0.97f;
+constexpr float SYNC_THRESHOLD = 0.90f;
 constexpr float SYNC_EXPECTED_ENERGY = 216.0f;  // 24 * (+-3)^2
-constexpr float SYNC_HALF = 11.5f;
-constexpr float SYNC_CENTER = 54.0f + SYNC_HALF;
 constexpr unsigned TIMING_STEPS = 9;
-constexpr unsigned DRIFT_STEPS = 11;
-constexpr float DRIFT_MAX_PPM = 2500.0f;
-constexpr float DRIFT_MIN_REL_IMPROVE = 0.10f;
-constexpr float TRACK_MAX_EYE_ERROR = 0.20f;
+constexpr float TRACK_MAX_EYE_ERROR = 0.40f;
+constexpr int32_t MAX_GRID_ERROR = 4;
 constexpr uint8_t TRACK_MAX_FAILURES = 3;
 
 // ETSI TS 102 361-1 table 9.2 sync sign masks (bit i = 1 -> +3, 0 -> -3).
@@ -118,12 +114,11 @@ float PhyRx::ring_at(uint32_t sample_index, float offset) const {
     return a + frac * (s_.ring[(idx + 1u) & RING_MASK] - a);
 }
 
-bool PhyRx::fit_sync(uint32_t first_sync_sample, float offset, float drift, uint8_t kind, SyncFit& fit) const {
+bool PhyRx::fit_sync(uint32_t first_sync_sample, float offset, uint8_t kind, SyncFit& fit) const {
     float obs[SYNC_SYMBOLS];
     float mean = 0.0f;
     for (unsigned s = 0; s < SYNC_SYMBOLS; ++s) {
-        const float off = offset + (static_cast<float>(s) - SYNC_HALF) * drift;
-        const float v = ring_at(first_sync_sample + s * SAMPLES_PER_SYM, off);
+        const float v = ring_at(first_sync_sample + s * SAMPLES_PER_SYM, offset);
         obs[s] = v;
         mean += v;
     }
@@ -149,7 +144,7 @@ void PhyRx::refine_sync_timing(PendingBurst& pb) {
     for (unsigned step = 0; step < TIMING_STEPS; ++step) {
         const float offset = -0.5f + static_cast<float>(step) * (1.0f / (TIMING_STEPS - 1));
         SyncFit fit;
-        if (fit_sync(pb.first_symbol_sample, offset, 0.0f, pb.kind, fit) && fit.score > pb.fit.score) {
+        if (fit_sync(pb.first_symbol_sample, offset, pb.kind, fit) && fit.score > pb.fit.score) {
             pb.fit = fit;
             best_offset = offset;
         }
@@ -160,6 +155,20 @@ void PhyRx::refine_sync_timing(PendingBurst& pb) {
 void PhyRx::accept_sync(uint8_t kind, const SyncFit& fit, uint32_t first_symbol_sample) {
     constexpr uint32_t history = SYNC_FIRST_DIBIT * SAMPLES_PER_SYM;
     if (first_symbol_sample < history) return;
+    const uint32_t burst_first = first_symbol_sample - history;
+
+    // Snap to the running timeslot grid. A few samples of error is clock drift
+    // between transmitter and receiver, anything more is a different transmission.
+    auto& trk = s_.tracker;
+    uint8_t timeslot = 1u;
+    if (trk.active) {
+        const uint32_t delta = burst_first - trk.anchor_first_sample + TIMESLOT_SAMPLES / 2u;
+        const int32_t error = static_cast<int32_t>(delta % TIMESLOT_SAMPLES) - static_cast<int32_t>(TIMESLOT_SAMPLES / 2u);
+        if (error >= -MAX_GRID_ERROR && error <= MAX_GRID_ERROR)
+            timeslot = ((delta / TIMESLOT_SAMPLES) & 1u) ? 2u : 1u;
+        else if (trk.failures == 0)
+            return;  // Locked: a sync outside the grid is payload that looks like one.
+    }
 
     for (auto& pb : s_.pending) {
         if (pb.active) continue;
@@ -168,19 +177,15 @@ void PhyRx::accept_sync(uint8_t kind, const SyncFit& fit, uint32_t first_symbol_
         pb.kind = kind;
         pb.fit = fit;
         pb.first_symbol_sample = first_symbol_sample;
-        pb.timing_drift = 0.0f;
         refine_sync_timing(pb);
-        pb.burst_first_sample = first_symbol_sample - history;
+        pb.burst_first_sample = burst_first;
         pb.burst_last_sample = pb.burst_first_sample + (BURST_DIBITS - 1u) * SAMPLES_PER_SYM + 2u;
+        pb.timeslot = timeslot;
 
-        if (!s_.tracker.active) {
-            s_.tracker.active = true;
-            s_.tracker.anchor_first_sample = pb.burst_first_sample;
-            s_.tracker.next_first_sample = pb.burst_first_sample + TIMESLOT_SAMPLES;
-            s_.tracker.next_timeslot = 2u;
-        }
-        const uint32_t delta = pb.burst_first_sample - s_.tracker.anchor_first_sample;
-        pb.timeslot = ((delta / TIMESLOT_SAMPLES) & 1u) ? 2u : 1u;
+        trk.active = true;
+        trk.anchor_first_sample = burst_first - (timeslot - 1u) * TIMESLOT_SAMPLES;
+        trk.next_first_sample = burst_first;
+        trk.next_timeslot = timeslot;
         return;
     }
 }
@@ -237,16 +242,13 @@ void PhyRx::detect_sync(uint32_t sample_index) {
     }
 }
 
-float PhyRx::sample_burst_eye(uint32_t first, float timing_offset, float drift, const SyncFit& fit, Burst* out, bool skip_sync) const {
+float PhyRx::sample_burst_eye(uint32_t first, float timing_offset, const SyncFit& fit, Burst& out) const {
     float sq_err = 0.0f;
     const float inv_gain = 1.0f / fit.gain;
     for (unsigned sym = 0; sym < BURST_DIBITS; ++sym) {
-        if (skip_sync && sym >= SYNC_FIRST_DIBIT && sym < SYNC_FIRST_DIBIT + SYNC_SYMBOLS)
-            continue;
-        const float off = timing_offset + (static_cast<float>(sym) - SYNC_CENTER) * drift;
-        const float level = (ring_at(first + sym * SAMPLES_PER_SYM, off) - fit.offset_hz) * inv_gain;
+        const float level = (ring_at(first + sym * SAMPLES_PER_SYM, timing_offset) - fit.offset_hz) * inv_gain;
         const uint8_t d = slice_dibit(level);
-        if (out) out->set_dibit(sym, d);
+        out.set_dibit(sym, d);
         const float err = level - IDEAL_LEVEL[d];
         const float e2 = err * err;
         sq_err += e2 < 4.0f ? e2 : 4.0f;
@@ -254,51 +256,13 @@ float PhyRx::sample_burst_eye(uint32_t first, float timing_offset, float drift, 
     return sq_err;
 }
 
-void PhyRx::refine_burst_drift(PendingBurst& pb) {
-    float best_error = 1e30f;
-    float zero_error = 1e30f;
-    float best_drift = 0.0f;
-    SyncFit best_fit = pb.fit;
-    SyncFit zero_fit = pb.fit;
-
-    for (unsigned step = 0; step < DRIFT_STEPS; ++step) {
-        const float ppm = -DRIFT_MAX_PPM + 2.0f * DRIFT_MAX_PPM * static_cast<float>(step) * (1.0f / (DRIFT_STEPS - 1));
-        const float drift = SAMPLES_PER_SYM * ppm * 1e-6f;
-
-        SyncFit fit;
-        if (!fit_sync(pb.first_symbol_sample, pb.timing_offset, drift, pb.kind, fit) || fit.score < SYNC_THRESHOLD)
-            continue;
-
-        const float err = sample_burst_eye(pb.burst_first_sample, pb.timing_offset, drift, fit, nullptr, true);
-        if (ppm == 0.0f) {
-            zero_error = err;
-            zero_fit = fit;
-        }
-        if (err < best_error) {
-            best_error = err;
-            best_drift = drift;
-            best_fit = fit;
-        }
-    }
-
-    if (best_drift != 0.0f && zero_error < 1e29f &&
-        best_error > zero_error * (1.0f - DRIFT_MIN_REL_IMPROVE)) {
-        best_drift = 0.0f;
-        best_fit = zero_fit;
-    }
-    pb.timing_drift = best_drift;
-    pb.fit = best_fit;
-}
-
 void PhyRx::emit_ready_bursts(uint32_t current_sample) {
     for (auto& pb : s_.pending) {
         if (!pb.active || static_cast<int32_t>(current_sample - pb.burst_last_sample) < 0)
             continue;
 
-        refine_burst_drift(pb);
-
         Burst burst{};
-        sample_burst_eye(pb.burst_first_sample, pb.timing_offset, pb.timing_drift, pb.fit, &burst, false);
+        sample_burst_eye(pb.burst_first_sample, pb.timing_offset, pb.fit, burst);
 
         burst.first_sample_index = pb.burst_first_sample;
         burst.timeslot = pb.timeslot;
@@ -307,7 +271,6 @@ void PhyRx::emit_ready_bursts(uint32_t current_sample) {
 
         s_.tracker.fit = pb.fit;
         s_.tracker.timing_offset = pb.timing_offset;
-        s_.tracker.timing_drift = pb.timing_drift;
         s_.tracker.failures = 0;
         if (pb.burst_first_sample == s_.tracker.next_first_sample) {
             s_.tracker.next_first_sample += TIMESLOT_SAMPLES;
@@ -333,7 +296,7 @@ void PhyRx::emit_tracked_bursts(uint32_t current_sample) {
     if (!has_pending) {
         Burst burst{};
         const float sq_err = sample_burst_eye(s_.tracker.next_first_sample, s_.tracker.timing_offset,
-                                              s_.tracker.timing_drift, s_.tracker.fit, &burst, false);
+                                              s_.tracker.fit, burst);
         if (sq_err <= TRACK_MAX_EYE_ERROR * BURST_DIBITS) {
             burst.first_sample_index = s_.tracker.next_first_sample;
             burst.timeslot = s_.tracker.next_timeslot;

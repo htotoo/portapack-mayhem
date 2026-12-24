@@ -42,6 +42,8 @@ constexpr uint32_t sample_rate = 2457600;
 constexpr unsigned pcm_capacity = 640;
 constexpr unsigned frame_samples = 160;
 constexpr unsigned audio_block = 32;
+constexpr unsigned phy_samples_per_buffer = 2048 / 128;
+constexpr unsigned max_bridged_buffers = 4;
 
 // Symmetric 32-tap decimation filters (half-taps, scaled for Q16 accumulate):
 // decim1: 307.2->38.4 kHz (2 * taps_16k0_decim_1[0..15]), channel: 38.4->19.2 kHz.
@@ -222,12 +224,16 @@ class DmrVoiceProcessor : public BasebandProcessor {
             settling_ = sample_rate / 50;
         }
 
-        const uint32_t missed = shared_memory.m4_buffer_missed;
-        if (missed != previous_missed_) {
-            previous_missed_ = missed;
+        // A late buffer costs 16 PHY samples. Fill the gap to keep the timeslot
+        // timing: the FEC copes with four lost symbols, a full reset loses the call.
+        const uint16_t missed = shared_memory.m4_buffer_missed;
+        const uint16_t lost = missed - previous_missed_;
+        previous_missed_ = missed;
+        if (lost > max_bridged_buffers)
             reset_all();
-            if (settling_ < sample_rate / 500) settling_ = sample_rate / 500;
-        }
+        else if (!settling_)
+            for (unsigned i = 0; i < lost * phy_samples_per_buffer; ++i)
+                phy_rx.process_sample(0, 0);
 
         const buffer_c16_t dst{aud.decim_scratch, 256};
         const auto a = decim0_.execute(buffer, dst);
@@ -301,7 +307,8 @@ class DmrVoiceProcessor : public BasebandProcessor {
 
     static void on_burst_cb(void* ctx, const dmr::Burst& b) {
         auto& self = *static_cast<DmrVoiceProcessor*>(ctx);
-        if (b.has_sync) self.kind_ = b.sync_kind;
+        // During a call, do not let the other timeslot overwrite the status.
+        if (b.has_sync && (!self.selected_phase_ || self.selected_phase_ == b.timeslot)) self.kind_ = b.sync_kind;
         self.age_ = 0;
 
         const bool voice_sync = b.has_sync && (b.sync_kind == dmr::SYNC_MS_VOICE || b.sync_kind == dmr::SYNC_BS_VOICE);
@@ -405,7 +412,7 @@ class DmrVoiceProcessor : public BasebandProcessor {
     uint8_t kind_ = 0;
     uint8_t selected_phase_ = 0;
     bool last_audio_active_ = false;
-    uint32_t previous_missed_ = 0;
+    uint16_t previous_missed_ = 0;
     uint32_t report_samples_ = 0;
     uint32_t age_ = sample_rate;
     uint32_t settling_ = 0;
