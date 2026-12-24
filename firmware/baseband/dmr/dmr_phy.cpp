@@ -245,10 +245,12 @@ void PhyRx::detect_sync(uint32_t sample_index) {
 float PhyRx::sample_burst_eye(uint32_t first, float timing_offset, const SyncFit& fit, Burst& out) const {
     float sq_err = 0.0f;
     const float inv_gain = 1.0f / fit.gain;
-    for (unsigned sym = 0; sym < BURST_DIBITS; ++sym) {
+    first -= CACH_DIBITS * SAMPLES_PER_SYM;
+    for (unsigned sym = 0; sym < CACH_DIBITS + BURST_DIBITS; ++sym) {
         const float level = (ring_at(first + sym * SAMPLES_PER_SYM, timing_offset) - fit.offset_hz) * inv_gain;
         const uint8_t d = slice_dibit(level);
         out.set_dibit(sym, d);
+        if (sym < CACH_DIBITS) continue;
         const float err = level - IDEAL_LEVEL[d];
         const float e2 = err * err;
         sq_err += e2 < 4.0f ? e2 : 4.0f;

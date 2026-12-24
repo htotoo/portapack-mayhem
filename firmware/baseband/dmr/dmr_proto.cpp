@@ -35,6 +35,17 @@ inline void set_bit(uint8_t* bytes, unsigned bit, uint8_t value) {
         bytes[bit >> 3] |= static_cast<uint8_t>(0x80u >> (bit & 7u));
 }
 
+inline uint32_t get_be32(const uint8_t* bytes) {
+    uint32_t value;
+    std::memcpy(&value, bytes, sizeof(value));
+    return __builtin_bswap32(value);
+}
+
+inline void put_be32(uint8_t* bytes, uint32_t value) {
+    value = __builtin_bswap32(value);
+    std::memcpy(bytes, &value, sizeof(value));
+}
+
 uint8_t gf_mul(uint8_t a, uint8_t b) {
     uint8_t r = 0;
     while (b) {
@@ -47,7 +58,7 @@ uint8_t gf_mul(uint8_t a, uint8_t b) {
     return r;
 }
 
-bool linear_decode(uint32_t received, const uint16_t* parity_rows, unsigned k, unsigned pbits, unsigned max_err, unsigned& best_val) {
+[[gnu::noinline]] bool linear_decode(uint32_t received, const uint16_t* parity_rows, unsigned k, unsigned pbits, unsigned max_err, unsigned& best_val) {
     unsigned best_dist = 32u;
     const unsigned limit = 1u << k;
     // Walk the codebook in Gray code order: one row changes per step.
@@ -154,12 +165,14 @@ bool full_lc_decode(const Burst& burst, unsigned data_type, uint8_t lc[9]) {
         }
     }
 
-    static constexpr uint8_t rs_coeff[9][3] = {
-        {0x1c, 0xbc, 0xfd}, {0x89, 0x31, 0x08}, {0xad, 0x41, 0x36}, {0x7d, 0x71, 0x16}, {0xf3, 0xa6, 0x3a}, {0x08, 0x83, 0x7b}, {0x3f, 0x6f, 0x02}, {0x6c, 0x0d, 0xa7}, {0x0e, 0x38, 0x40}};
+    // RS(12,9) parity, generator x^3 + 0x0e x^2 + 0x38 x + 0x40.
     uint8_t expected[3]{};
-    for (unsigned i = 0; i < 9u; ++i)
-        for (unsigned p = 0; p < 3u; ++p)
-            expected[p] ^= gf_mul(info[i], rs_coeff[i][p]);
+    for (unsigned i = 0; i < 9u; ++i) {
+        const uint8_t feedback = info[i] ^ expected[0];
+        expected[0] = expected[1] ^ gf_mul(feedback, 0x0eu);
+        expected[1] = expected[2] ^ gf_mul(feedback, 0x38u);
+        expected[2] = gf_mul(feedback, 0x40u);
+    }
 
     const uint8_t mask = data_type == DATA_TYPE_VOICE_LC_HEADER ? 0x96u : 0x99u;
     for (unsigned i = 0; i < 3u; ++i)
@@ -184,19 +197,23 @@ bool emb_decode(const Burst& burst, Emb& emb) {
     emb.color_code = static_cast<uint8_t>(value >> 3);
     emb.privacy = ((value >> 2) & 1u) != 0;
     emb.lcss = static_cast<uint8_t>(value & 3u);
-    std::memset(emb.fragment, 0, sizeof(emb.fragment));
-    for (unsigned i = 0; i < 32u; ++i)
-        set_bit(emb.fragment, i, burst.get_bit(116u + i));
+    // Burst bit 116 is halfway a byte.
+    const uint8_t* const middle = burst.data + (CACH_BITS + 116u) / 8u;
+    for (unsigned i = 0; i < 4u; ++i)
+        emb.fragment[i] = static_cast<uint8_t>((middle[i] << 4) | (middle[i + 1u] >> 4));
     return true;
 }
 
 void voice_burst_extract(const Burst& burst, uint8_t frames[27]) {
-    std::memset(frames, 0, 27u);
-    for (unsigned i = 0; i < 216u; ++i)
-        set_bit(frames, i, burst.get_bit(i < 108u ? i : i + 48u));
+    // 108 bits on both sides of the sync/EMB. Both halves meet in the middle of byte 13.
+    const uint8_t* const first = burst.data + CACH_BITS / 8u;
+    const uint8_t* const second = burst.data + (CACH_BITS + 156u) / 8u;
+    std::memcpy(frames, first, 14u);
+    std::memcpy(frames + 14, second + 1, 13u);
+    frames[13] = static_cast<uint8_t>((first[13] & 0xf0u) | (second[0] & 0x0fu));
 }
 
-int ambe_decode(const uint8_t channel[9], uint8_t codec[7]) {
+int ambe_decode(const uint8_t channel[9], uint8_t codec[8]) {
     const uint32_t a = ambe_unpack(channel, 0, 24);
     uint32_t b = ambe_unpack(channel, 24, 23);
     const uint32_t c = ambe_unpack(channel, 47, 25);
@@ -217,13 +234,8 @@ int ambe_decode(const uint8_t channel[9], uint8_t codec[7]) {
 
     const uint32_t hi = (static_cast<uint32_t>(da) << 20) | (static_cast<uint32_t>(db) << 8) | (c >> 17);
     const uint32_t lo = (c & 0x1ffffu) << 15;
-    codec[0] = static_cast<uint8_t>(hi >> 24);
-    codec[1] = static_cast<uint8_t>(hi >> 16);
-    codec[2] = static_cast<uint8_t>(hi >> 8);
-    codec[3] = static_cast<uint8_t>(hi);
-    codec[4] = static_cast<uint8_t>(lo >> 24);
-    codec[5] = static_cast<uint8_t>(lo >> 16);
-    codec[6] = static_cast<uint8_t>(lo >> 8);
+    put_be32(codec, hi);
+    put_be32(codec + 4, lo);
     return 0;
 }
 
@@ -241,14 +253,45 @@ void CallInfo::boundary() {
 }
 
 void CallInfo::accept(const uint8_t lc[9]) {
-    const unsigned flco = lc[0] & 0x3fu;
-    valid = false;
-    if ((lc[0] & 0x80u) || lc[1] != 0 || (flco != 0 && flco != 3u)) return;
+    const unsigned flco = lc[0];
 
-    destination = (static_cast<uint32_t>(lc[3]) << 16) | (static_cast<uint32_t>(lc[4]) << 8) | lc[5];
-    source = (static_cast<uint32_t>(lc[6]) << 16) | (static_cast<uint32_t>(lc[7]) << 8) | lc[8];
+    // Talker alias: 4 blocks of 7 bytes, sent in between the call information.
+    if (flco >= 4u && flco <= 7u && !lc[1]) {
+        const unsigned block = flco - 4u;
+        std::memcpy(alias_raw_ + block * 7u, lc + 2, 7u);
+        alias_blocks_ |= static_cast<uint8_t>(1u << block);
+        return;
+    }
+
+    // Other messages (GPS position, vendor specific) say nothing about the IDs.
+    if (flco != 0 && flco != 3u) return;
+    options = lc[2];
+    if (options & 0x40u) encrypted = true;
+
+    destination = get_be32(lc + 2) & 0xffffffu;
+    const uint32_t caller = get_be32(lc + 5) & 0xffffffu;
+    if (caller != source) alias_blocks_ = 0;
+    source = caller;
     private_call = (flco == 3u);
     valid = true;
+}
+
+void CallInfo::alias_text(char* out, unsigned size) const {
+    const unsigned format = alias_raw_[0] >> 6;  // 0: 7 bit, 1: ISO 8859-1, 2: UTF-8
+    const unsigned width = format ? 8u : 7u;
+    unsigned length = (alias_raw_[0] >> 1) & 0x1fu;
+    unsigned bit = width;
+    while (length-- && --size) {
+        const unsigned end = bit + width;
+        if (end > sizeof(alias_raw_) * 8u) break;
+        // Stop at the first block that has not been received yet.
+        if (!((alias_blocks_ >> (bit / 56u)) & (alias_blocks_ >> ((end - 1u) / 56u)) & 1u)) break;
+        unsigned c = 0;
+        while (bit < end) c = (c << 1) | get_bit(alias_raw_, bit++);
+        if (!c) break;
+        *out++ = (c < 0x20u || c > 0x7eu) ? '?' : static_cast<char>(c);
+    }
+    *out = 0;
 }
 
 void CallInfo::header(const Burst& burst, unsigned data_type) {

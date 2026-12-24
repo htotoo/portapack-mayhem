@@ -34,6 +34,7 @@
 #include "portapack_dma.hpp"
 #include "portapack_shared_memory.hpp"
 
+#include <algorithm>
 #include <cstring>
 
 namespace {
@@ -44,6 +45,7 @@ constexpr unsigned frame_samples = 160;
 constexpr unsigned audio_block = 32;
 constexpr unsigned phy_samples_per_buffer = 2048 / 128;
 constexpr unsigned max_bridged_buffers = 4;
+constexpr int32_t max_gain = 4 * 256;  // Q8
 
 // Symmetric 32-tap decimation filters (half-taps, scaled for Q16 accumulate):
 // decim1: 307.2->38.4 kHz (2 * taps_16k0_decim_1[0..15]), channel: 38.4->19.2 kHz.
@@ -106,6 +108,7 @@ struct AudioState {
     bool pcm_wake{false};
     int32_t pcm_prev{0};
     int32_t pcm_next{0};
+    int32_t gain_cut{0};  // how far the audio gain is below max_gain
     alignas(4) lpc43xx::gpdma::channel::LLI lli[2]{};
     alignas(4) uint32_t dma_buf[2][audio_block]{};
     uint8_t ambe_queue[16][9]{};
@@ -263,8 +266,8 @@ class DmrVoiceProcessor : public BasebandProcessor {
 
             DmrVoiceStatusMessage status;
             status.ready = true;
-            status.recent = age_ < sample_rate / 2;
-            if (!status.recent) color_code_ = -1;
+            if (age_ >= sample_rate / 2) color_code_ = -1;
+            status.recent = color_code_ >= 0;
             status.color_code = color_code_;
             status.kind = kind_;
             status.ids_valid = call_.valid && status.recent;
@@ -272,6 +275,10 @@ class DmrVoiceProcessor : public BasebandProcessor {
             status.destination_id = call_.destination;
             status.private_call = call_.private_call;
             status.audio_active = audio_active;
+            status.encrypted = call_.encrypted;
+            status.options = call_.options;
+            if (selected_phase_ && !(kind_ & 1u)) status.slot = slot_votes_ < 0 ? selected_phase_ ^ 3u : selected_phase_;
+            call_.alias_text(status.alias, sizeof(status.alias));
             shared_memory.application_queue.push(status);
         }
     }
@@ -311,6 +318,14 @@ class DmrVoiceProcessor : public BasebandProcessor {
         if (b.has_sync && (!self.selected_phase_ || self.selected_phase_ == b.timeslot)) self.kind_ = b.sync_kind;
         self.age_ = 0;
 
+        // The receiver numbers the timeslots in the order it finds them, the CACH of a
+        // repeater tells which one is really slot 1. Take a vote to ride out bit errors.
+        if (b.cach_bit(4) == b.timeslot - 1u) {
+            if (self.slot_votes_ < 8) ++self.slot_votes_;
+        } else {
+            if (self.slot_votes_ > -8) --self.slot_votes_;
+        }
+
         const bool voice_sync = b.has_sync && (b.sync_kind == dmr::SYNC_MS_VOICE || b.sync_kind == dmr::SYNC_BS_VOICE);
         if (b.has_sync && !voice_sync) {
             unsigned cc = 0, type = 0;
@@ -331,7 +346,7 @@ class DmrVoiceProcessor : public BasebandProcessor {
         const bool emb_ok = !b.has_sync && dmr::emb_decode(b, emb);
         if (emb_ok) self.color_code_ = emb.color_code;
 
-        if (voice_sync && (!self.selected_phase_ || (b.first_sample_index - self.last_sample_) > 2304u)) {
+        if (voice_sync && (!self.selected_phase_ || (self.call_.encrypted && self.selected_phase_ != b.timeslot) || (b.first_sample_index - self.last_sample_) > 2304u)) {
             if (self.selected_phase_) self.call_.reset();
             self.reset_audio();
             self.selected_phase_ = b.timeslot;
@@ -346,15 +361,13 @@ class DmrVoiceProcessor : public BasebandProcessor {
                 self.call_.boundary();
                 return;
             }
-            if (emb.privacy) {
-                self.reset_voice();
-                return;
-            }
             self.call_.embedded(emb);
+            if (emb.privacy) self.call_.encrypted = true;
         }
 
         self.silence_samples_ = 0;
         self.last_sample_ = b.first_sample_index;
+        if (self.call_.encrypted) return;  // only noise without the key
 
         uint8_t payload[27];
         dmr::voice_burst_extract(b, payload);
@@ -383,14 +396,20 @@ class DmrVoiceProcessor : public BasebandProcessor {
             if (a.decoder_epoch != gen) {
                 dmr_vocoder::reset();
                 a.decoder_epoch = gen;
+                a.gain_cut = 0;
             }
 
-            uint8_t bits[7];
+            uint8_t bits[8];
             int16_t samples[frame_samples]{};
             if (dmr::ambe_decode(frame, bits) >= 0) {
                 dmr_vocoder::decode(bits, samples);
-                for (unsigned i = 0; i < frame_samples; ++i)
-                    samples[i] = static_cast<int16_t>(__SSAT(static_cast<int32_t>(samples[i]) * 4, 16));
+                // Up to 4x gain. Cut at once for loud speech so that it does not clip, and
+                // recover over seconds so that pauses do not pump the level.
+                int32_t peak = 1;
+                for (const int32_t s : samples) peak = std::max(peak, s < 0 ? -s : s);
+                const int32_t gain = std::min(max_gain - std::max<int32_t>(a.gain_cut - 4, 0), 30000 * 256 / peak);
+                a.gain_cut = max_gain - gain;
+                for (auto& s : samples) s = static_cast<int16_t>((s * gain) >> 8);
             } else {
                 a.decoder_epoch = ~0u;
             }
@@ -411,6 +430,7 @@ class DmrVoiceProcessor : public BasebandProcessor {
     int16_t color_code_ = -1;
     uint8_t kind_ = 0;
     uint8_t selected_phase_ = 0;
+    int8_t slot_votes_ = 0;  // below 0: timeslot 1 and 2 are the other way around
     bool last_audio_active_ = false;
     uint16_t previous_missed_ = 0;
     uint32_t report_samples_ = 0;

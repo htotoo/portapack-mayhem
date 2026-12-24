@@ -42,8 +42,8 @@ bool full_lc_decode(const Burst& burst, unsigned data_type, uint8_t lc[9]);
 bool emb_decode(const Burst& burst, Emb& emb);
 void voice_burst_extract(const Burst& burst, uint8_t frames[27]);
 
-// 72 on-air bits -> 49 codec bits (MSB first). Returns >= 0 on success, -1 on uncorrectable Golay.
-int ambe_decode(const uint8_t channel[9], uint8_t codec[7]);
+// 72 on-air bits -> 49 codec bits (MSB first, zero padded). Returns >= 0 on success, -1 on uncorrectable Golay.
+int ambe_decode(const uint8_t channel[9], uint8_t codec[8]);
 
 class CallInfo {
    public:
@@ -52,18 +52,23 @@ class CallInfo {
     void boundary();
     void header(const Burst& burst, unsigned data_type);
     void embedded(const Emb& emb);
+    void alias_text(char* out, unsigned size) const;
 
     uint32_t source = 0;
     uint32_t destination = 0;
     bool valid = false;
     bool private_call = false;
+    bool encrypted = false;
+    uint8_t options = 0;  // service options: 0x80 emergency, 0x40 privacy
 
    private:
     void accept(const uint8_t lc[9]);
 
     uint8_t phase_ = 0;
     uint8_t emb_state_ = 0;
+    uint8_t alias_blocks_ = 0;
     uint8_t emb_raw_[16]{};
+    uint8_t alias_raw_[28]{};
 };
 
 }  // namespace dmr

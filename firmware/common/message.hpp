@@ -2355,5 +2355,9 @@ class DmrVoiceStatusMessage : public Message {
     bool ids_valid = false;
     bool private_call = false;
     bool audio_active = false;
+    bool encrypted = false;
+    uint8_t slot = 0;     // 1 or 2, 0 = unknown (no repeater)
+    uint8_t options = 0;  // service options, 0x80 = emergency
+    char alias[32]{};     // talker alias, empty when not sent
 };
 #endif /*__MESSAGE_H__*/

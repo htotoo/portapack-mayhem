@@ -29,6 +29,8 @@ namespace dmr {
 constexpr unsigned BURST_DIBITS = 132;
 constexpr unsigned BURST_BITS = 264;
 constexpr unsigned BURST_BYTES = 33;
+constexpr unsigned CACH_DIBITS = 12;
+constexpr unsigned CACH_BITS = 24;
 
 enum SyncKind : uint8_t {
     SYNC_BS_VOICE = 0,
@@ -39,13 +41,18 @@ enum SyncKind : uint8_t {
 };
 
 struct Burst {
-    uint8_t data[BURST_BYTES];
+    uint8_t data[CACH_BITS / 8 + BURST_BYTES];  // CACH in front of the burst (repeater only), then the burst
     uint32_t first_sample_index;
     uint8_t timeslot;
     uint8_t sync_kind;
     bool has_sync;
 
     uint8_t get_bit(unsigned index) const {
+        return cach_bit(index + CACH_BITS);
+    }
+
+    // CACH bit 4 (TC) is the real timeslot of the burst: 0 = slot 1, 1 = slot 2.
+    uint8_t cach_bit(unsigned index) const {
         return (data[index >> 3] >> (7u - (index & 7u))) & 1u;
     }
 

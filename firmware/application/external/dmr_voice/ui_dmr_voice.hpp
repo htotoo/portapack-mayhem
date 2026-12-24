@@ -43,24 +43,27 @@ class DmrVoiceView : public View {
     NavigationView& nav_;
     rf::Frequency frequency{433450000};
     RxRadioState radio_state_{};
+
+    // Before the gain fields on purpose: those read the receiver model when they are
+    // constructed, so the saved amp, LNA, VGA and volume have to be loaded first.
+    app_settings::SettingsManager settings_{
+        "rx_dmr_voice",
+        app_settings::Mode::RX,
+        {{"frequency", &frequency}}};
+
     RxFrequencyField field_frequency{{UI_POS_X(0), UI_POS_Y(0)}, nav_};
     RFAmpField field_rf_amp{{UI_POS_X(13), UI_POS_Y(0)}};
     LNAGainField field_lna{{UI_POS_X(15), UI_POS_Y(0)}};
     VGAGainField field_vga{{UI_POS_X(18), UI_POS_Y(0)}};
     AudioVolumeField volume{{UI_POS_X(26), UI_POS_Y(0)}};
     Text status{{UI_POS_X(0), UI_POS_Y(2), UI_POS_WIDTH(30), 16}};
-    Text color{{UI_POS_X(0), UI_POS_Y(4), UI_POS_WIDTH(30), 16}};
-    Text source{{UI_POS_X(0), UI_POS_Y(6), UI_POS_WIDTH(30), 16}};
-    Text destination{{UI_POS_X(0), UI_POS_Y(8), UI_POS_WIDTH(30), 16}};
+    Text source{{UI_POS_X(0), UI_POS_Y(4), UI_POS_WIDTH(30), 16}};
+    Text destination{{UI_POS_X(0), UI_POS_Y(6), UI_POS_WIDTH(30), 16}};
+    Text alias{{UI_POS_X(0), UI_POS_Y(8), UI_POS_WIDTH(30), 16}};
 
     bool output_enabled = false;
 
-    app_settings::SettingsManager settings_{
-        "rx_dmr_voice",
-        app_settings::Mode::RX,
-        {{"frequency", &frequency}}};
-
-    void reset_display(const char* status_text);
+    void reset_display();
     void on_stats(const DmrVoiceStatusMessage& result);
 
     MessageHandlerRegistration handler{

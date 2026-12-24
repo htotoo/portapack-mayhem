@@ -28,25 +28,25 @@ using namespace portapack;
 
 namespace ui::external_app::dmr_voice {
 
-void DmrVoiceView::reset_display(const char* status_text) {
-    status.set(status_text);
-    color.set("CC --");
+void DmrVoiceView::reset_display() {
+    status.set("Searching...");
     source.set("SRC --");
     destination.set("DST --");
+    alias.set("");
 }
 
 DmrVoiceView::DmrVoiceView(NavigationView& nav)
     : nav_{nav} {
     add_children({&field_frequency, &field_rf_amp, &field_lna, &field_vga,
-                  &volume, &status, &color, &source, &destination});
-    reset_display("Starting...");
+                  &volume, &status, &source, &destination, &alias});
+    reset_display();
     baseband::run_image(portapack::spi_flash::image_tag_dmr_voice);
     field_frequency.set_value(frequency);
 
     field_frequency.updated = [this](rf::Frequency value) {
         frequency = value;
         baseband::configure_dmr_voice();
-        reset_display("Searching...");
+        reset_display();
         audio::output::mute();
         output_enabled = false;
     };
@@ -75,27 +75,24 @@ void DmrVoiceView::on_stats(const DmrVoiceStatusMessage& r) {
             audio::output::mute();
     }
 
-    static constexpr const char* kinds[4] = {"BS voice", "MS voice", "BS data", "MS data"};
-    status.set(!r.ready ? "RX allocation failed" : r.recent ? kinds[r.kind & 3u]
-                                                            : "Searching...");
-    char buf[28];
-    if (r.recent && r.color_code >= 0) {
-        std::snprintf(buf, sizeof(buf), "CC %u", static_cast<unsigned>(r.color_code));
-        color.set(buf);
-    } else {
-        color.set("CC --");
+    if (!r.recent) {
+        reset_display();
+        return;
     }
 
-    if (r.ids_valid) {
-        std::snprintf(buf, sizeof(buf), "SRC %lu", static_cast<unsigned long>(r.source_id));
-        source.set(buf);
-        std::snprintf(buf, sizeof(buf), "DST %lu %s", static_cast<unsigned long>(r.destination_id),
-                      r.private_call ? "Private" : "Group");
-        destination.set(buf);
-    } else {
-        source.set("SRC --");
-        destination.set("DST --");
-    }
+    char buf[40];
+    std::snprintf(buf, sizeof(buf), r.slot ? "%s %s  CC %d  slot %u" : "%s %s  CC %d",
+                  r.kind & 1u ? "MS" : "BS", r.kind & 2u ? "data" : "voice", r.color_code, r.slot);
+    status.set(buf);
+
+    std::snprintf(buf, sizeof(buf), r.ids_valid ? "SRC %lu" : "SRC --", static_cast<unsigned long>(r.source_id));
+    source.set(buf);
+
+    std::snprintf(buf, sizeof(buf), r.ids_valid ? "DST %lu %s %s" : "DST --", static_cast<unsigned long>(r.destination_id),
+                  r.private_call ? "Private" : "Group", r.options & 0x80u ? "EMERGENCY" : "");
+    destination.set(buf);
+
+    alias.set(r.encrypted ? "Encrypted" : r.alias);
 }
 
 }  // namespace ui::external_app::dmr_voice
